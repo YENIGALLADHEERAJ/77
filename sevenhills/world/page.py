@@ -129,8 +129,8 @@ footer{font-size:14px;color:var(--mute)}
     <p class="note">Catalogued, dated, rain-related landslide cell-days per continent (UGLC, 2006–2023). The imbalance is in reporting, not in nature. Africa and much of Asia are under-recorded.</p></div>
 </div>
 <div class="grid2">
-  <div><h3>A continent the model never saw</h3><div id="loco"></div>
-    <p class="note">Trained on the other continents up to 2018, tested on the held-out continent in 2019–2021. Grey: a seasonal baseline learned from the other continents.</p></div>
+  <div><h3>A continent the model never saw (ROC-AUC, 0.5 = chance)</h3><div id="loco"></div>
+    <p class="note">Trained on the other continents up to 2015, tested on the held-out continent in 2016–2018. The transfer variant drops calendar features, because wet seasons fall in different months in different places. Grey: a seasonal baseline from the other continents. Skill transfers only partly, so local labels still matter.</p></div>
   <div><h3>What observed future rain would add</h3><div id="ub"></div>
     <p class="note">The same model given the actual rain of the next days, an upper bound on what a good rainfall forecast could add. In Nepal, real GFS forecasts recovered about half of this gap.</p></div>
 </div>
@@ -223,8 +223,9 @@ for(const reg of regs){const s=g(reg,"sevenhills","none"),c=g(reg,"climatology",
 bars($("bars"),rows);bars($("ub"),ub);
 const L=D.label_counts||{};bars($("labs"),Object.entries(L).map(([k,v])=>({lab:k,v:v,txt:v.toLocaleString(),cls:"lab"})));
 const LC=D.leave_continent_out||[];const lr=[];for(const r of LC){lr.push({grp:`${r.continent} (${r.events} event windows)`});
-  if(r.PR_AUC==null){lr.push({lab:"Too few labels to test",v:0,txt:"–"});continue}
-  lr.push({lab:"Seven Hills",v:r.PR_AUC,cls:"sh"});lr.push({lab:"Seasonal baseline",v:r.PR_AUC_seasonal})}
+  if(r.ROC_AUC_full==null){lr.push({lab:"Too few labels to test",v:0,txt:"–"});continue}
+  lr.push({lab:"All features",v:r.ROC_AUC_full,cls:"sh"});lr.push({lab:"Transfer (no calendar)",v:r.ROC_AUC_transfer,cls:"lab"});
+  lr.push({lab:"Seasonal baseline",v:r.ROC_AUC_seasonal})}
 bars($("loco"),lr);
 }
 </script>

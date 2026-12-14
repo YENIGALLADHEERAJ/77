@@ -1,0 +1,13 @@
+{
+  "issue_day": "2026-12-14",
+  "cpc_last_day": "2026-12-12",
+  "cells": 25693,
+  "trained_through": "2018-12-01",
+  "horizon_days": 3,
+  "thresholds": {
+    "watch": 0.004252929867915366,
+    "warning": 0.12201377399601102,
+    "emergency": 0.4057484657655393
+  },
+  "cells_at_warning": 8
+}

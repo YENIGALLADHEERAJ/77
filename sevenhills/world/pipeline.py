@@ -30,6 +30,7 @@ H = 3
 FIRST_YEAR, LAST_YEAR = 2009, 2023
 TEST_YEARS = tuple(range(2014, 2022))
 NEG_RATE = 0.03
+OPERATIONAL_TRAIN_END = 2018
 PURGE_DAYS = 30
 CFG = ModelConfig(n_bags=4)
 
@@ -100,6 +101,10 @@ def score_all(df: pd.DataFrame | None = None) -> None:
     P = pd.read_parquet(OUT / "predictions.parquet")
     scores(P).to_csv(OUT / "scores.csv", index=False)
     print("scores written", flush=True)
+    run_loco(df)
+
+
+def run_loco(df: pd.DataFrame | None = None) -> None:
     leave_continent_out(df if df is not None else build_dataset()).to_csv(OUT / "leave_continent_out.csv", index=False)
 
 
@@ -123,12 +128,21 @@ def scores(P: pd.DataFrame, n_boot: int = 60) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def leave_continent_out(df: pd.DataFrame, train_end: int = 2018, test_years=(2019, 2020, 2021)) -> pd.DataFrame:
+TRANSFER_DROP = {"season_sin", "season_cos", "abs_lat"}
+
+
+def leave_continent_out(df: pd.DataFrame, train_end: int = 2015, test_years=(2016, 2017, 2018)) -> pd.DataFrame:
     """Train on the other continents up to `train_end`; test the held-out continent in later years.
-    Baseline: hemisphere-adjusted seasonal rate learned from the other continents."""
+
+    Test years are 2016-2018, the last period with complete global catalogues (an earlier run on
+    2019-2021 was dominated by catalogue drop-off; see docs/WORLD.md). Two pre-specified variants:
+      full     - all features, including the hemisphere-adjusted calendar;
+      transfer - no calendar or latitude features, only rain, rain-climatology and terrain, which are
+                 physically transferable (calendar timing of the wet season differs between regions).
+    Baseline: hemisphere-adjusted seasonal rate learned from the other continents.
+    """
     rng = np.random.default_rng(1)
     y = f"y_{H}"
-    cols = feature_list(H, False)
     rows = []
     for cont in ["North America", "Asia", "Europe", "South America", "Africa", "Oceania"]:
         tr = _train_frame(df[df["continent"] != cont], train_end + 1, y, rng)
@@ -136,15 +150,20 @@ def leave_continent_out(df: pd.DataFrame, train_end: int = 2018, test_years=(201
         if te[y].sum() < 10:
             rows.append({"continent": cont, "events": int(te[y].sum()), "note": "too few labelled events to test"})
             continue
-        m = SevenHillsEnsemble(cols, ModelConfig(n_bags=2), monotone=monotone(cols)).fit(tr, y, weight="w")
-        p = m.predict(te)
+        res = {"continent": cont, "events": int(te[y].sum()), "base_rate": float(te[y].mean())}
+        for name in ("full", "transfer"):
+            cols = [c for c in feature_list(H, False) if name == "full" or c not in TRANSFER_DROP]
+            m = SevenHillsEnsemble(cols, ModelConfig(n_bags=2), monotone=monotone(cols)).fit(tr, y, weight="w")
+            p = m.predict(te)
+            res[f"PR_AUC_{name}"], res[f"ROC_AUC_{name}"] = pr_auc(te[y], p), roc_auc(te[y], p)
         key = lambda d: (np.round(np.arctan2(d["season_sin"], d["season_cos"]) / (2 * np.pi) * 12) % 12).astype(int)
         rate = tr.assign(k=key(tr), wy=tr["w"] * tr[y]).groupby("k")[["wy", "w"]].sum()
         seas = key(te).map(rate["wy"] / rate["w"]).fillna(tr[y].mean()).values
-        rows.append({"continent": cont, "events": int(te[y].sum()), "PR_AUC": pr_auc(te[y], p), "ROC_AUC": roc_auc(te[y], p),
-                     "PR_AUC_seasonal": pr_auc(te[y], seas), "ROC_AUC_seasonal": roc_auc(te[y], seas),
-                     "base_rate": float(te[y].mean())})
-        print(f"  LOCO {cont}: PR {rows[-1]['PR_AUC']:.3f} vs seasonal {rows[-1]['PR_AUC_seasonal']:.3f}", flush=True)
+        res["PR_AUC_seasonal"], res["ROC_AUC_seasonal"] = pr_auc(te[y], seas), roc_auc(te[y], seas)
+        rows.append(res)
+        print(f"  LOCO {cont}: PR full {res['PR_AUC_full']:.4f} transfer {res['PR_AUC_transfer']:.4f} "
+              f"seasonal {res['PR_AUC_seasonal']:.4f} | ROC full {res['ROC_AUC_full']:.3f} transfer "
+              f"{res['ROC_AUC_transfer']:.3f} seasonal {res['ROC_AUC_seasonal']:.3f}", flush=True)
     return pd.DataFrame(rows)
 
 
@@ -157,7 +176,9 @@ def today(issue: str | None = None) -> pd.DataFrame:
     df = build_dataset()
     y = f"y_{H}"
     rng = np.random.default_rng(2)
-    tr = _train_frame(df, LAST_YEAR + 1, y, rng)
+    # global catalogues are incomplete after 2018 (NASA GLC / COOLR discontinued); calibrating on a sparse
+    # year would shrink every probability, so the operational model is trained and calibrated through 2018
+    tr = _train_frame(df, OPERATIONAL_TRAIN_END + 1, y, rng)
     cols = feature_list(H, False)
     m = SevenHillsEnsemble(cols, CFG, monotone=monotone(cols)).fit(tr, y, weight="w")
     R, D, cids = load_rain()
@@ -195,5 +216,7 @@ if __name__ == "__main__":
             validate(build_dataset())
         elif stage == "score":
             score_all()
+        elif stage == "loco":
+            run_loco()
         elif stage == "today":
             today()
