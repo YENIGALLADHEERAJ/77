@@ -1,0 +1,16 @@
+# environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# data: downloaded by scripts (third-party licences, large rasters) and regenerable intermediates
+data/raw/
+data/interim/
+data/processed/
+*.part
+
+# large or regenerable outputs (scores, summaries, dashboard and frozen models are kept)
+outputs/validation/predictions.parquet
+outputs/replay/*.parquet
+outputs/forecast/latest.parquet

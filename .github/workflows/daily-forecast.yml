@@ -1,0 +1,29 @@
+# Daily Seven Hills forecast. 00:15 UTC = 06:00 Nepal time.
+# Requires the processed panel or the frozen models (outputs/models) to be available to the job,
+# e.g. restored from a release asset or a cache. Outputs are uploaded as an artifact; wiring the CAP
+# files to an SMS / CAP aggregator is a deployment decision for the operating agency.
+name: daily-forecast
+on:
+  schedule:
+    - cron: "15 0 * * *"
+  workflow_dispatch: {}
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -I scripts/download_static.py
+      - run: python -m sevenhills.weather power
+      - run: python scripts/forecast_today.py
+      - run: python scripts/run_pipeline.py dashboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sevenhills-forecast
+          path: |
+            outputs/forecast/
+            outputs/dashboard/index.html
