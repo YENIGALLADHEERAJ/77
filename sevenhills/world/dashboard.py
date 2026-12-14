@@ -50,6 +50,19 @@ def _label_counts(cells: pd.DataFrame) -> dict:
     return out
 
 
+def _nepal_text() -> str:
+    """The September 2024 replay sentence, from the replay results (never typed by hand)."""
+    f = config.OUTPUTS / "replay" / "sept2024_lead_times.csv"
+    if not f.exists():
+        return ""
+    g = pd.read_csv(f)
+    g = g[g["fut"] == "gfs"]
+    if g.empty:
+        return ""
+    return (f"With the GFS rain forecast, Warnings covered {g['lead_days'].notna().mean():.0%} of the district-days with "
+            f"reported landslides on 24–28 September, {(g['lead_days'] >= 1).mean():.0%} at least a day ahead.")
+
+
 def build() -> str:
     # the daily job has only the frozen artifacts; a full checkout has the raw grid
     cells = (build_cells() if RAW_CELLS.exists() else pd.read_parquet(FROZEN_CELLS)).set_index("cell")
@@ -71,6 +84,7 @@ def build() -> str:
         "lab": today["has_labels"].astype(int).tolist(),
         "ci": [cidx.get(cells.at[c, "country"], -1) for c in today["cell"]],
         "nepal_page": NEPAL_PAGE,
+        "nepal_text": _nepal_text(),
     }
     if "level" in today.columns:
         data["lv"] = today["level"].astype(int).tolist()

@@ -63,7 +63,7 @@ def _gefs_section() -> list[str]:
     md += ["", "PR-AUC with 95% block-bootstrap intervals (cell × month blocks). Paired differences on identical rows:", "",
            "| Test | Region | Comparison | Event windows | Difference in PR-AUC [95% CI] | Relative |", "|---|---|---|---|---|---|"]
     for _, r in pr.iterrows():
-        base = r.get("PR_AUC_none")
+        base = r.get("PR_AUC_" + r.comparison.split(" - ")[1])          # relative to the comparator
         rel = r["diff"] / base if (pd.notna(base) and base > 0) else float("nan")
         md.append(f"| {r.test} | {r.region} | {r.comparison} | {int(r.events):,} | {r['diff']:+.4f} [{r.diff_lo:+.4f} to "
                   f"{r.diff_hi:+.4f}] | {_pct(rel)} |")

@@ -33,7 +33,7 @@ def render(d: dict) -> str:
               "Not yet included: a validated global rain forecast (the GEFS test is reported above), soil moisture, and "
               "catalogues after 2023. Places without catalogued landslides have untested skill.")
     return (TEMPLATE.replace("%%FINDING%%", _finding(d)).replace("%%SUB%%", sub).replace("%%LIMITS%%", limits)
-            .replace("%%DATA%%", js))
+            .replace("%%NEPAL%%", d.get("nepal_text", "")).replace("%%DATA%%", js))
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -143,13 +143,13 @@ footer{font-size:14px;color:var(--mute)}
   <div><h3>A continent the model never saw (ROC-AUC, 0.5 = chance)</h3><div id="loco"></div>
     <p class="note">Trained on the other continents up to 2015, tested on the held-out continent in 2016–2018. The transfer variant drops calendar features, because wet seasons fall in different months in different places. Grey: a seasonal baseline from the other continents. Skill transfers only partly, so local labels still matter.</p></div>
   <div><h3 id="ub-h">What observed future rain would add</h3><div id="ub"></div>
-    <p class="note" id="ub-note">The same model given the actual rain of the next days, an upper bound on what a good rainfall forecast could add. In Nepal, real GFS forecasts recovered about half of this gap.</p></div>
+    <p class="note" id="ub-note">The same model given the actual rain of the next days, an upper bound on what a good rainfall forecast could add.</p></div>
 </div>
 </div></section>
 
 <section class="band dark" id="nepal"><div class="wrap">
 <h2>Proving ground: Nepal</h2>
-<p>With Nepal's verified BIPAD records, Seven Hills was replayed on the September 2024 disaster using only data to 2023. With the GFS rain forecast, Warnings covered two-thirds of the district-days with reported landslides on 24–28 September, mostly a day or more ahead. The same page shows where the method stops: the rain-free Langtang rock-ice avalanche of August 2026.</p>
+<p>With Nepal's verified BIPAD records, Seven Hills was replayed on the September 2024 disaster using only data to 2023. %%NEPAL%% The same page shows where the method stops: the rain-free Langtang rock-ice avalanche of August 2026.</p>
 <p><a id="nepal-link" href="#">Open the Nepal case study</a></p>
 </div></section>
 

@@ -118,8 +118,11 @@ def _validation():
     p = VAL / "leakage_demo.json"
     if p.exists():
         out["leakage"] = json.loads(p.read_text())
-    # reliability curves from the forward-chaining predictions
+    # reliability curves from the forward-chaining predictions (large, so a small copy is committed for CI)
     pp = VAL / "predictions.parquet"
+    cache = VAL / "reliability.json"
+    if not pp.exists() and cache.exists():
+        out["reliability"] = json.loads(cache.read_text())
     if pp.exists():
         P = pd.read_parquet(pp, columns=["h", "model", "fut", "p", "y"])
         rel = {}
@@ -129,7 +132,50 @@ def _validation():
             rel[f"h{key[0]}_{key[1]}"] = [[round(float(g["p"].iloc[b].mean()), 4),
                                            round(float(g["y"].iloc[b].mean()), 4)] for b in bins]
         out["reliability"] = rel
+        cache.write_text(json.dumps(rel))
     return out
+
+
+def _holdout():
+    """The sealed 2025-2026 test (holdout.py), next 3 days with the calibration the daily job uses."""
+    need = ["holdout_scores.csv", "holdout_alerts.csv", "holdout_decision.json"]
+    if not all((VAL / n).exists() for n in need):
+        return None
+    dec = json.loads((VAL / "holdout_decision.json").read_text())
+    used = dec["season_calibration"]["adopt"]
+    sc, al = pd.read_csv(VAL / "holdout_scores.csv"), pd.read_csv(VAL / "holdout_alerts.csv")
+    # climatology and GFS rows are never season-calibrated; antecedent-only rows follow the adopted choice
+    sc3 = sc[(sc["h"] == 3) & np.where((sc["model"] == "sevenhills") & (sc["fut"] == "none") & (sc["subset"] == "all"),
+                                       sc["season_cal"] == used, ~sc["season_cal"])]
+    al3 = al[(al["h"] == 3) & np.where((al["fut"] == "none") & (al["subset"] == "all"), al["season_cal"] == used, ~al["season_cal"])]
+    return {"scores": json.loads(sc3.to_json(orient="records")), "alerts": json.loads(al3.to_json(orient="records")),
+            "decision": dec}
+
+
+def _era5_note() -> str:
+    f = VAL / "era5_study.csv"
+    if not f.exists():
+        return "ERA5 and IMERG are planned upgrades."
+    e = pd.read_csv(f)
+    r = e[(e["fut"] == "none") & (e["subset"] == "all") & (e["comparison"] == "PE5 - P")]
+    if len(r) and r.iloc[0]["diff_lo"] > 0:
+        return "ERA5 added skill in testing and is a candidate input; IMERG is the planned upgrade."
+    return "ERA5 was tested and added nothing a daily job could use; IMERG is the planned upgrade."
+
+
+def _labels_for_page(districts) -> tuple[list, int]:
+    """Observed incidents for the September 2024 replay and the training-label count. Cached so that the daily
+    job does not have to download BIPAD."""
+    cache = REP / "page_labels.json"
+    try:
+        obs = _observed("2024-09-12", "2024-10-12", districts)
+        inc = load_incidents()
+    except FileNotFoundError:
+        c = json.loads(cache.read_text())
+        return c["sept2024"], c["n_incidents"]
+    n = int(inc["date"].between(config.PANEL_START, config.PANEL_END).sum())
+    cache.write_text(json.dumps({"sept2024": obs, "n_incidents": n}))
+    return obs, n
 
 
 def build() -> str:
@@ -144,7 +190,8 @@ def build() -> str:
     data = {"W": W, "H": round(H, 1), "geo": geo}
     r24 = pd.read_parquet(REP / "sept2024.parquet")
     data["sept2024"] = _pack_replay(r24, districts)
-    data["sept2024"]["obs"] = _observed("2024-09-12", "2024-10-12", districts)
+    obs24, n_incidents = _labels_for_page(districts)
+    data["sept2024"]["obs"] = obs24
     r26 = pd.read_parquet(REP / "aug2026.parquet")
     data["aug2026"] = _pack_replay(r26, districts)
     meta = json.loads((REP / "replay_meta.json").read_text())
@@ -166,6 +213,9 @@ def build() -> str:
                                   "gap_max": max(r["gap_days_filled_with_gfs"] for r in lm["inputs"]),
                                   "no_data": sum(not r["inputs_ok"] for r in lm["inputs"])}
     data["val"] = _validation()
+    data["holdout"] = _holdout()
+    data["n_incidents"] = n_incidents
+    data["era5_note"] = _era5_note()
     lsx, lsy = _xy(85.519, 28.256)  # Langtang Lirung
     data["langtang"] = {"x": round(lsx, 1), "y": round(lsy, 1)}
     from .page import render

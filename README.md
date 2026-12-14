@@ -45,8 +45,9 @@ better rainfall forecasts, so global forecast ingestion is the next step.
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -I scripts\download_static.py     # boundaries, METEOR susceptibility, DEM, inventories
+.\.venv\Scripts\python.exe -m sevenhills.bipad_api              # BIPAD landslide incidents with local dates (public API)
 .\.venv\Scripts\python.exe -m sevenhills.weather power gfs era5  # weather + archived forecasts (ERA5 is quota-limited, resumable)
-.\.venv\Scripts\python.exe scripts\run_pipeline.py panel validate replay dashboard
+.\.venv\Scripts\python.exe scripts\run_pipeline.py panel validate replay freeze holdout dashboard
 .\.venv\Scripts\python.exe -m sevenhills.report                 # writes docs/VALIDATION.md
 .\.venv\Scripts\python.exe -m pytest -q tests
 ```
@@ -60,6 +61,9 @@ World layer:
 .\.venv\Scripts\python.exe -c "from sevenhills.world.grid import build_cells; build_cells()"
 .\.venv\Scripts\python.exe -c "from sevenhills.world.rain import build_rain; build_rain()"
 .\.venv\Scripts\python.exe -m sevenhills.world.pipeline dataset validate today
+.\.venv\Scripts\python.exe -m sevenhills.world.gefs archive            # GEFSv12 rain forecasts 2008-2023 (~5 MB per run, about an hour)
+.\.venv\Scripts\python.exe -m sevenhills.world.forecast_skill          # pre-registered GEFS test (writes outputs/world/gefs_*)
+.\.venv\Scripts\python.exe -m sevenhills.world.operational freeze freeze_gefs forecast
 .\.venv\Scripts\python.exe -m sevenhills.world.report                  # writes docs/WORLD.md
 .\.venv\Scripts\python.exe -m sevenhills.world.dashboard               # outputs/world/index.html
 ```
@@ -70,6 +74,7 @@ World layer:
 |---|---|
 | `docs/RESEARCH.md` | Literature, model / dataset comparison, architecture, roadmap |
 | `docs/VALIDATION.md` | Auto-generated test results (forward-chaining, leakage demo, spatial test, case study) |
+| `sevenhills/bipad_api.py` | BIPAD public API: incidents with Nepal local dates, and the audit of the old CSV export's one-day shift |
 | `sevenhills/labels.py` | BIPAD incidents → district-day labels |
 | `sevenhills/districts.py` | Boundaries, METEOR susceptibility and DEM statistics per district |
 | `sevenhills/weather.py` | NASA POWER, ERA5, GFS as-issued forecasts (why CHIRPS daily is *not* used) |
@@ -78,16 +83,23 @@ World layer:
 | `sevenhills/validation.py` | Forward-chaining folds with purge, block-bootstrap CIs, leakage demo, leave-province-out |
 | `sevenhills/alerts.py` | Threshold selection, hysteresis, fail-safe, CAP 1.2 messages |
 | `sevenhills/replay.py` | Sept 2024 and Aug 2026 disaster replays |
+| `sevenhills/holdout.py` | Sealed 2025–2026 hold-out test of the frozen models (pre-registered), season-aware calibration decision |
+| `sevenhills/era5_study.py` | Pre-registered ERA5-vs-POWER comparison (research only) |
 | `sevenhills/precursor.py` | Velocity / acceleration tests, inverse-velocity failure window, runout reach, offset tracking |
 | `sevenhills/dashboard.py`, `page.py` | Self-contained interactive risk map (Nepal) |
 | `sevenhills/world/` | Global layer: grid, CPC rain, UGLC labels, leakage-safe features, validation, daily map, report |
+| `sevenhills/world/gefs.py`, `forecast_skill.py` | GEFSv12 rain forecasts from AWS (byte-range GRIB2, exact regridding) and their pre-registered skill test |
+| `scripts/langtang_insar_feasibility.py` | Can free InSAR products see the Langtang source? (archive reach and coherence) |
+| `docs/DATA_LICENSES.md` | Licence and required attribution of every dataset |
 | `docs/WORLD.md` | Auto-generated global results |
 | `tests/` | Leakage and algorithm tests |
 
 ## Data and licences
 
-BIPAD (NDRRMA, Government of Nepal); NASA POWER (MERRA-2); NOAA GFS via Open-Meteo; ECMWF ERA5 via
-Open-Meteo (CC-BY 4.0); BGS METEOR susceptibility (ODbL); Copernicus GLO-90 DEM; OCHA COD
-boundaries; Burrows et al. 2023 Sentinel-1-timed inventory; Unified Global Landslide Catalogue
+BIPAD (NDRRMA, Government of Nepal); NASA POWER (MERRA-2); NOAA GFS and ECMWF ERA5 via Open-Meteo
+(CC-BY 4.0; the free API is **non-commercial**); BGS METEOR susceptibility (ODbL); Copernicus GLO-90 DEM;
+OCHA COD boundaries; Burrows et al. 2023 Sentinel-1-timed inventory; Unified Global Landslide Catalogue
 (UGLC, **CC-BY-NC-4.0: non-commercial use only**); NASA global landslide susceptibility map; NOAA CPC
-global daily precipitation; Natural Earth. Raw data is downloaded by scripts and not redistributed here.
+global daily precipitation; NOAA GEFSv12; Natural Earth. Raw data is downloaded by scripts and not
+redistributed here. Terms and required attribution for each source: `docs/DATA_LICENSES.md`. The code has
+no licence yet.

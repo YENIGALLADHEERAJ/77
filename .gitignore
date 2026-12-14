@@ -12,7 +12,6 @@ data/processed/
 
 # large or regenerable outputs (scores, summaries, dashboard and frozen models are kept)
 outputs/validation/predictions.parquet
-outputs/replay/*.parquet
 outputs/forecast/latest.parquet
 outputs/world/*.parquet
 outputs/validation/holdout_predictions.parquet

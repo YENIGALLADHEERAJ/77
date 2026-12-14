@@ -45,8 +45,9 @@ def render(data: dict, sus_png: str) -> str:
     js = json.dumps(data, separators=(",", ":"))
     js = js.replace("</", "<\\/")
     html = TEMPLATE
+    ninc = f"{data['n_incidents']:,}" if data.get("n_incidents") else "Thousands of"
     for key, val in {"%%TITLE%%": title, "%%FINDING%%": finding, "%%SUB%%": sub, "%%SUS%%": sus_png,
-                     "%%DATA%%": js}.items():
+                     "%%NINC%%": ninc, "%%ERA5%%": data.get("era5_note", ""), "%%DATA%%": js}.items():
         html = html.replace(key, val)
     return html
 
@@ -182,6 +183,18 @@ footer{font-size:14px;color:var(--mute)}
 <p class="note">Probabilities are for one or more damaging landslides being reported in the district (BIPAD, NDRRMA) within the window. Alert thresholds were set on the last training year, never on the year shown. Experimental research output, not an official warning: follow DHM, NDRRMA and local authorities.</p>
 </div></section>
 
+<section class="band" id="holdout" hidden><div class="wrap">
+<h2>Two years the model never saw: 2025 and 2026</h2>
+<p id="ho-p"></p>
+<div class="grid2">
+  <div><h3>All days, next 3 days (PR-AUC)</h3><div id="ho-all"></div></div>
+  <div><h3>Monsoon windows, with the rain forecast as issued (PR-AUC)</h3><div id="ho-gfs"></div></div>
+</div>
+<h3>What the alerts would have done</h3>
+<div class="scroll"><table class="stack" id="ho-alerts"></table></div>
+<p class="note" id="ho-note"></p>
+</div></section>
+
 <section class="band" style="background:var(--panel)" id="skill"><div class="wrap">
 <h2>Skill on years the model never saw</h2>
 <p>Each year from 2019 to 2024 was forecast by a model trained only on earlier years, with a 30-day purge gap. Precision–recall area (PR-AUC) is the main score because landslide days are rare: 1–6% of district-days. Whiskers are 95% block-bootstrap intervals over district-months. Monsoon months (June–September) only.</p>
@@ -222,7 +235,7 @@ footer{font-size:14px;color:var(--mute)}
 <section class="band" id="method"><div class="wrap">
 <h2>How it works, and its limits</h2>
 <div class="steps">
-<div><b>Labels</b>3,820 verified landslide incidents from Nepal's BIPAD portal, 2016–2024, aggregated to district-days.</div>
+<div><b>Labels</b>%%NINC%% verified landslide incidents from Nepal's BIPAD portal, 2016–2024 (Nepal local dates), aggregated to district-days.</div>
 <div><b>Inputs up to yesterday</b>Rain sums over 1–90 days, wetness index, soil wetness (MERRA-2), METEOR susceptibility, DEM relief and slope.</div>
 <div><b>Rain forecast</b>Trained on observed rain, used with the GFS forecast for the window (lead ≥ 1 day per window day).</div>
 <div><b>Model</b>Ten LightGBM models with monotone rain constraints, bootstrapped by year. Calibrated on the last training year.</div>
@@ -232,7 +245,7 @@ footer{font-size:14px;color:var(--mute)}
 <ul>
 <li>Labels are reported impacts (police and local reports). They undercount remote landslides and grow over time: 2024 has twice the records of 2022.</li>
 <li>District scale only. BIPAD records carry no coordinates, so slope-scale or ward-scale timing is not claimed.</li>
-<li>Rainfall comes from MERRA-2 (0.5°), which smooths mountain storms. ERA5 and IMERG are planned upgrades.</li>
+<li>Rainfall comes from MERRA-2 (0.5°), which smooths mountain storms. %%ERA5%%</li>
 <li>The as-issued forecast test covers only the 2024 monsoon. Seven test years in all, so year-to-year variation is large.</li>
 <li>Design choices were frozen after looking at two test years (2022 and 2024) during development. The only decision that look informed was leaving out a district-history feature.</li>
 <li>Glacier, rock-avalanche, earthquake and dam-break hazards are outside the rainfall model (see above).</li>
@@ -344,6 +357,22 @@ if(V.leakage){const L=V.leakage;bars($("leak"),[{lab:"Random row split (leaky)",
 if(V.leave_province_out){const rr=[];for(const r of V.leave_province_out){rr.push({grp:r.province+` (${r.n_events} event windows)`});rr.push({lab:"Seven Hills",v:r.PR_AUC,cls:"sh"});rr.push({lab:"Seasonal climatology",v:r.PR_AUC_clim})}bars($("lpo"),rr)}
 
 // reliability
+const HO=D.holdout;
+if(HO){
+  $("holdout").hidden=false;
+  const g=(subset,m,f)=>HO.scores.find(r=>r.subset===subset&&r.model===m&&r.fut===f);
+  const rowsHO=(subset,list)=>list.map(([lab,m,f,cls])=>{const r=g(subset,m,f);return r?{lab,v:r.PR_AUC,lo:r.PR_AUC_lo,hi:r.PR_AUC_hi,cls}:null}).filter(Boolean);
+  bars($("ho-all"),rowsHO("all",[["Climatology","climatology","none",""],["Seven Hills, no forecast","sevenhills","none","sh"]]));
+  bars($("ho-gfs"),rowsHO("gfs_window",[["Climatology","climatology","none",""],["No forecast","sevenhills","none",""],["With GFS as issued","sevenhills","gfs","sh"],["Observed future rain (bound)","sevenhills","perfect","ub"]]));
+  const L=HO.decision.labels;
+  $("ho-p").textContent=`The models that run every day, trained on 2016–2024, were scored once on ${L.event_windows_h3.toLocaleString()} landslide windows from ${fmtD(L.start)} to ${fmtD(L.end)}. The test design was committed before any 2025 or 2026 prediction was scored.`;
+  const A=HO.alerts.filter(r=>(r.subset==="gfs_window"&&r.fut==="gfs")||(r.subset==="all"&&r.fut==="none"));
+  A.sort((a,b)=>(a.fut+a.year).localeCompare(b.fut+b.year));
+  $("ho-alerts").innerHTML="<thead><tr><th>Forecast</th><th>Year</th><th>Warning: caught</th><th>Warning: false-alarm ratio</th><th>Deadly windows warned</th></tr></thead><tbody>"+
+   A.map(r=>`<tr><td>${r.fut==="gfs"?"With GFS (monsoon)":"No forecast (all days)"}</td><td>${r.year}</td><td>${pct(r.hit_rate_warning)}</td><td>${pct(r.false_alarm_ratio)}</td><td>${pct(r.fatal_hit_rate_warning)}</td></tr>`).join("")+"</tbody>";
+  const c=HO.decision.season_calibration;
+  $("ho-note").textContent=`Late reports in BIPAD can leave the final weeks under-recorded, which lowers scores. Season-aware calibration was tested here too: ${c.adopt?"it passed and is now in the daily job.":"it did not pass, so the daily job keeps the earlier calibration."}`;
+}
 const rel=$("rel");
 function drawRel(){const w=rel.clientWidth||380,h=w*0.8,m=34;rel.setAttribute("viewBox",`0 0 ${w} ${h}`);
   const R=(V.reliability||{});const ser=[["h3_none","var(--car)","No rain forecast"],["h3_perfect","var(--pru)","Observed rain"]];

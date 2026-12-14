@@ -41,7 +41,7 @@ from . import config
 from .features import gfs_future_rain, labels_panel
 from .metrics import block_bootstrap, ece, pr_auc, roc_auc
 from .models import Climatology
-from .operational import MODELS, load_frozen
+from .operational import MODELS, FrozenEnsemble
 
 OUT = config.OUTPUTS / "validation"
 START, END = pd.Timestamp("2025-01-01"), pd.Timestamp("2026-11-30")
@@ -69,6 +69,13 @@ def climatologies() -> dict[int, Climatology]:
     return out
 
 
+def _frozen(h: int, fut: str) -> FrozenEnsemble:
+    """The frozen model with its global calibration, whatever `adopt` switched on since: the test compares
+    against the calibration in use when it was designed, so re-runs stay reproducible."""
+    spec = json.loads((MODELS / f"sevenhills_h{h}_{fut}.json").read_text())
+    return FrozenEnsemble({**spec, "use_season_cal": False})
+
+
 def predictions(te: pd.DataFrame, gfs: pd.DataFrame) -> pd.DataFrame:
     out = []
     clim = climatologies()
@@ -78,7 +85,7 @@ def predictions(te: pd.DataFrame, gfs: pd.DataFrame) -> pd.DataFrame:
         base = t[["district", "province", "date", "year", y, f"yfatal_{h}"]].rename(columns={y: "y", f"yfatal_{h}": "yfatal"})
         base = base.assign(h=h)
         out.append(base.assign(model="climatology", fut="none", subset="all", p=clim[h].predict(t)))
-        m = load_frozen(h, "none")
+        m = _frozen(h, "none")
         for season in (False, True):
             p, lo, hi = m.predict_interval(t, season=season)
             out.append(base.assign(model="sevenhills", fut="none", subset="all", season_cal=season, p=p, lo=lo, hi=hi,
@@ -92,7 +99,7 @@ def predictions(te: pd.DataFrame, gfs: pd.DataFrame) -> pd.DataFrame:
         if tg.empty:
             continue
         bg = tg[["district", "province", "date", "year", y, f"yfatal_{h}"]].rename(columns={y: "y", f"yfatal_{h}": "yfatal"}).assign(h=h)
-        mg = load_frozen(h, "gfs")
+        mg = _frozen(h, "gfs")
         for fut, frame_ in (("gfs", tg), ("perfect", tp)):
             p, lo, hi = mg.predict_interval(frame_)
             out.append(bg.assign(model="sevenhills", fut=fut, subset="gfs_window", season_cal=False, p=p, lo=lo, hi=hi,

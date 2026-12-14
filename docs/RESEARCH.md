@@ -49,7 +49,7 @@ Key facts for system design:
 ### 2.2 September 2024 Kathmandu-valley monsoon event: in scope
 On 26–28 September 2024 extreme late-monsoon rainfall caused floods and hundreds of landslides
 across Bagmati Province (ERA5 near Kathmandu: 57.6, 127.6 and 173.2 mm on 26, 27 and 28 Sept).
-BIPAD records **1,002 landslide incidents in 2024**, the most in the 2016–2024 record. This is
+BIPAD records **1,001 landslide incidents in 2024** (Nepal local dates), the most in the 2016–2024 record. This is
 the primary **historical-disaster test** for Seven Hills: the model is trained only on 2016–2023,
 then asked what it would have said on the days before.
 
@@ -76,7 +76,7 @@ only if they improve the time-forward test.
 
 | Need | Selected source | Access | Notes / risks |
 |---|---|---|---|
-| **Labels (impact landslides)** | **BIPAD portal (NDRRMA)** verified incidents 2016–2024, 3,820 records, district + date + casualties | Public download (copy from the MIT-licensed `landslide-forecast-nepal` repo, July 2025) | Impact-based (police / local reports), so **reporting bias** (roads, populated areas). Reporting increases over time (2024: 1,002). There are no coordinates, so the forecast unit is the **district**. |
+| **Labels (impact landslides)** | **BIPAD portal (NDRRMA)** verified incidents, training 2016–2024, sealed hold-out 2025–2026; district + local date + casualties | Public API (`sevenhills/bipad_api.py`). An earlier CSV export (copy from the MIT-licensed `landslide-forecast-nepal` repo) had every date one day early and is kept only for that audit | Impact-based (police / local reports), so **reporting bias** (roads, populated areas). Reporting increases over time (2024: 1,001). Every record names its municipality and ward, but its point is usually a ward reference point (in 83% of wards with 5+ incidents, all share one), so it locates a ward, not a slope. The forecast unit is the **district**; a municipality-level model is now possible with public data and is untested. |
 | Labels (physical landslides, timed) | Burrows et al. 2023, Sentinel-1-timed monsoon inventory (2015, 2017–19), Zenodo 7970874 | Open | Used for independent checking of within-district patterns. |
 | Labels (long inventory) | BGS/NERC 12,838 monsoon landslides 1988–2018 | data.gov.uk | Annual resolution only. Good for susceptibility, not daily timing. |
 | Global context | NASA Global Landslide Catalog / Cooperative Open Online Landslide Repository | Open | Sparse in Nepal. Not used for training. |
