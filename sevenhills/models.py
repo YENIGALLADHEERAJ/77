@@ -107,18 +107,20 @@ class SevenHillsEnsemble:
       model trained on years < Y-1 is scored on year Y-1. No test-year information is used.
     """
 
-    def __init__(self, cols: list[str], cfg: ModelConfig = ModelConfig(), calibrate: bool = True):
+    def __init__(self, cols: list[str], cfg: ModelConfig = ModelConfig(), calibrate: bool = True,
+                 monotone: list[int] | None = None):
         self.cols, self.cfg, self.calibrate = cols, cfg, calibrate
+        self.monotone = monotone if monotone is not None else monotone_constraints(cols)
 
     def _params(self, seed):
         c = self.cfg
         return dict(objective="binary", num_leaves=c.num_leaves, learning_rate=c.learning_rate,
                     n_estimators=c.n_estimators, min_child_samples=c.min_child_samples,
                     colsample_bytree=c.feature_fraction, subsample=c.bagging_fraction, subsample_freq=1,
-                    reg_lambda=c.reg_lambda, monotone_constraints=monotone_constraints(self.cols),
+                    reg_lambda=c.reg_lambda, monotone_constraints=self.monotone,
                     monotone_constraints_method="advanced", random_state=seed, verbose=-1, n_jobs=-1)
 
-    def _fit_bags(self, df, y, n_bags):
+    def _fit_bags(self, df, y, n_bags, weight=None):
         years = np.array(sorted(df["year"].unique()))
         rng = np.random.default_rng(self.cfg.seed)
         bags = []
@@ -127,21 +129,25 @@ class SevenHillsEnsemble:
             parts = [df[df["year"] == yr] for yr in pick]
             d = pd.concat(parts, ignore_index=True)
             m = lgb.LGBMClassifier(**self._params(self.cfg.seed + b))
-            m.fit(d[self.cols], d[y].values)
+            m.fit(d[self.cols], d[y].values, sample_weight=None if weight is None else d[weight].values)
             bags.append(m)
         return bags
 
-    def fit(self, df: pd.DataFrame, y: str):
+    def fit(self, df: pd.DataFrame, y: str, weight: str | None = None):
+        """`weight`: optional column of sample weights (e.g. 1/sampling-rate for subsampled negatives)."""
         self.a_, self.b_ = 1.0, 0.0
         last = df["year"].max()
         if self.calibrate and df["year"].nunique() >= 3:
-            inner = self._fit_bags(df[df["year"] < last], y, 1)[0]
+            inner = self._fit_bags(df[df["year"] < last], y, 1, weight)[0]
             hold = df[df["year"] == last]
+            w = None if weight is None else hold[weight].values
             z = _logit(inner.predict_proba(hold[self.cols])[:, 1]).reshape(-1, 1)
-            pl = LogisticRegression(C=1e4, max_iter=1000).fit(z, hold[y].values)
+            pl = LogisticRegression(C=1e4, max_iter=1000).fit(z, hold[y].values, sample_weight=w)
             self.a_, self.b_ = float(pl.coef_[0, 0]), float(pl.intercept_[0])
-            self.calib_holdout_ = (hold[["district", "date"]].copy(), hold[y].values, self._cal(inner.predict_proba(hold[self.cols])[:, 1]))
-        self.bags_ = self._fit_bags(df, y, self.cfg.n_bags)
+            keys = [c for c in ("district", "cell", "date") if c in hold.columns]
+            self.calib_holdout_ = (hold[keys].copy(), hold[y].values, self._cal(inner.predict_proba(hold[self.cols])[:, 1]))
+            self.calib_weights_ = w
+        self.bags_ = self._fit_bags(df, y, self.cfg.n_bags, weight)
         return self
 
     def _cal(self, p):
