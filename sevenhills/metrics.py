@@ -73,13 +73,15 @@ def block_bootstrap(df: pd.DataFrame, fn, block_cols=("district", "month"), n: i
                     alpha: float = 0.05) -> tuple[float, float, float]:
     """Resample whole blocks (e.g. district-months) so autocorrelated days are not treated as independent."""
     rng = np.random.default_rng(seed)
-    keys = df[list(block_cols)].astype(str).agg("|".join, axis=1)
-    codes, uniq = pd.factorize(keys)
-    idx_by_block = pd.Series(np.arange(len(df))).groupby(codes).apply(np.array).values
+    codes = df.groupby(list(block_cols), sort=False, observed=True).ngroup().values  # vectorised block ids
+    order = np.argsort(codes, kind="stable")
+    bounds = np.flatnonzero(np.diff(codes[order])) + 1
+    idx_by_block = np.split(order, bounds)
+    n_blocks = len(idx_by_block)
     est = fn(df)
     vals = []
     for _ in range(n):
-        pick = rng.integers(0, len(uniq), len(uniq))
+        pick = rng.integers(0, n_blocks, n_blocks)
         idx = np.concatenate([idx_by_block[k] for k in pick])
         v = fn(df.iloc[idx])
         if v == v:

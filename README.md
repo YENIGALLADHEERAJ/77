@@ -1,13 +1,20 @@
 # Seven Hills
 
-**Leakage-safe landslide hazard forecasting for Nepal, with honest validation.**
+**Leakage-safe landslide hazard forecasting for the world, with honest validation.**
 
-Seven Hills forecasts the probability that damaging landslides will be reported in each of Nepal's
-77 districts over the next 1, 3 or 7 days. It turns that probability into Watch / Warning /
-Emergency alerts with uncertainty intervals, and draws it on an interactive risk map that works
-offline. A second module (precursor track) analyses ground-motion time series for slopes and ice
-masses that accelerate before failing. That is the failure mode behind the August 2026 Langtang
-disaster, which no rainfall model can see.
+Seven Hills forecasts the chance of landslides in the next days for every landslide-prone place on
+Earth, and says where that forecast has been tested and where it has not. It has two layers:
+
+- **World layer** (`sevenhills/world/`): 25,693 landslide-prone 0.5° cells on all continents. Daily
+  NOAA CPC gauge rainfall, the Unified Global Landslide Catalogue for labels, and skill reported per
+  continent. Cells without catalogued landslides are marked *untested*.
+- **Regional layers** where better labels exist. **Nepal** (`sevenhills/`, BIPAD records, 77 districts)
+  is the first: forecasts for the next 1, 3 or 7 days, as-issued GFS rain forecasts, Watch / Warning /
+  Emergency alerts in CAP format, a daily operational job, and replays of the September 2024 and August 2026 disasters.
+
+A **precursor track** analyses ground-motion time series for slopes and ice masses that accelerate
+before failing. That is the failure mode behind the August 2026 Langtang disaster, which no rainfall
+model can see.
 
 > **Research prototype, not an official warning service.** Always follow DHM, NDRRMA and local authorities.
 

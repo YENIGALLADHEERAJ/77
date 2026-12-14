@@ -1,6 +1,7 @@
 # Seven Hills — Research, Recommendations and Roadmap
 
-*Landslide risk forecasting for Nepal. Written 14 December 2026.*
+*Landslide risk forecasting for the world. Nepal is the first and best-validated region. Written 14 December 2026.
+The global layer is described in `docs/WORLD.md`.*
 
 > **Scope statement.** Seven Hills is a decision-support research system. It is **not** a validated
 > operational warning service. Every skill number quoted in this repository comes from a

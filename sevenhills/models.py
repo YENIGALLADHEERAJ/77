@@ -23,24 +23,34 @@ def _logit(p):
 
 
 class Climatology:
-    """P(y | district, month), shrunk towards the province-month rate (beta prior, strength k)."""
+    """P(y | unit, month), shrunk towards the group-month rate (beta prior, strength k).
 
-    def __init__(self, k: float = 50.0):
-        self.k = k
+    Nepal: unit = district, group = province. World: unit = cell, group = continent.
+    `weight` handles training sets whose negatives were subsampled.
+    """
 
-    def fit(self, df: pd.DataFrame, y: str):
-        d = df.assign(month=df["date"].dt.month)
-        prov = d.groupby(["province", "month"])[y].mean().rename("prov_rate")
-        g = d.groupby(["district", "province", "month"])[y].agg(["sum", "count"]).reset_index()
-        g = g.merge(prov.reset_index(), on=["province", "month"], how="left")
-        g["rate"] = (g["sum"] + self.k * g["prov_rate"]) / (g["count"] + self.k)
-        self.table_ = g.set_index(["district", "month"])["rate"]
-        self.global_ = d[y].mean()
+    def __init__(self, k: float = 50.0, unit: str = "district", group: str = "province"):
+        self.k, self.unit, self.group = k, unit, group
+
+    def fit(self, df: pd.DataFrame, y: str, weight: str | None = None):
+        d = df.assign(month=df["date"].dt.month, _w=1.0 if weight is None else df[weight].values)
+        d["_wy"] = d["_w"] * d[y]
+        gr = d.groupby([self.group, "month"])[["_wy", "_w"]].sum()
+        prov = (gr["_wy"] / gr["_w"]).rename("prov_rate")
+        g = d.groupby([self.unit, self.group, "month"])[["_wy", "_w"]].sum().reset_index()
+        g = g.merge(prov.reset_index(), on=[self.group, "month"], how="left")
+        g["rate"] = (g["_wy"] + self.k * g["prov_rate"]) / (g["_w"] + self.k)
+        self.table_ = g.set_index([self.unit, "month"])["rate"]
+        self.group_table_ = prov
+        self.global_ = float(d["_wy"].sum() / d["_w"].sum())
         return self
 
     def predict(self, df: pd.DataFrame) -> np.ndarray:
-        idx = pd.MultiIndex.from_arrays([df["district"], df["date"].dt.month])
-        return self.table_.reindex(idx).fillna(self.global_).values
+        idx = pd.MultiIndex.from_arrays([df[self.unit], df["date"].dt.month])
+        p = self.table_.reindex(idx).values
+        gidx = pd.MultiIndex.from_arrays([df[self.group], df["date"].dt.month])
+        p = np.where(np.isnan(p), self.group_table_.reindex(gidx).values, p)
+        return np.where(np.isnan(p), self.global_, p)
 
 
 def add_history_feature(tr: pd.DataFrame, te: pd.DataFrame, y: str, col: str = "hist_rate"):

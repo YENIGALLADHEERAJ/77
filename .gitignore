@@ -14,3 +14,4 @@ data/processed/
 outputs/validation/predictions.parquet
 outputs/replay/*.parquet
 outputs/forecast/latest.parquet
+outputs/world/*.parquet
