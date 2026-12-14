@@ -1,0 +1,545 @@
+{
+  "issued": "2026-12-14",
+  "generated_at": "2026-12-14T11:33+05:45",
+  "inputs": [
+    {
+      "district": "Achham",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Arghakhanchi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Baglung",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Baitadi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bajhang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bajura",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Banke",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bara",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bardiya",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bhaktapur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Bhojpur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Chitwan",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dadeldhura",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dailekh",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Darchula",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dhading",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dhankuta",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dhanusha",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dolakha",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Dolpa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Doti",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Gorkha",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Gulmi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Humla",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Ilam",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Jajarkot",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Jhapa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Jumla",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kailali",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kalikot",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kanchanpur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kapilbastu",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kaski",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kathmandu",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Kavrepalanchok",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Khotang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Lalitpur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Lamjung",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Mahottari",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Makwanpur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Manang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Morang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Mugu",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Mustang",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Myagdi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Nawalparasi East",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Nawalparasi West",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Nuwakot",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Okhaldhunga",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Palpa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Panchthar",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Parbat",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Parsa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Pyuthan",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Ramechhap",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rasuwa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rautahat",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rolpa",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rukum East",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rukum West",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Rupandehi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Salyan",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Sankhuwasabha",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Saptari",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Sarlahi",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Sindhuli",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Sindhupalchok",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Siraha",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Solukhumbu",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Sunsari",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Surkhet",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Syangja",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Tanahun",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Taplejung",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Terhathum",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    },
+    {
+      "district": "Udayapur",
+      "last_observed": "2026-12-11",
+      "gap_days_filled_with_gfs": 2,
+      "unfilled_days": 0,
+      "inputs_ok": true
+    }
+  ]
+}

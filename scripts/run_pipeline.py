@@ -4,6 +4,8 @@
     python scripts/run_pipeline.py validate    # forward-chaining validation, leakage demo, spatial test
     python scripts/run_pipeline.py replay      # train on <= 2023 / <= 2024, replay Sept 2024 and Aug 2026
     python scripts/run_pipeline.py dashboard   # build the interactive risk map
+    python scripts/run_pipeline.py robustness  # leakage demo + leave-one-province-out only
+    python scripts/run_pipeline.py report      # write docs/VALIDATION.md from the outputs
 """
 from __future__ import annotations
 
@@ -63,10 +65,23 @@ def stage_validate():
         sub = P.merge(keys, on=["district", "date", "h"])
         V.score(sub, T, "gfs_subset").to_csv(V.VAL / "scores_gfs_subset.csv", index=False)
     V.per_year(P).to_csv(V.VAL / "scores_per_year.csv", index=False)
+    stage_robustness()
+
+
+def stage_robustness():
+    """Leakage demonstration and leave-one-province-out test."""
+    from sevenhills import validation as V
+    panel = pd.read_parquet(PANEL)
+    products = tuple(p for p in ("power", "era5") if f"{p}_r1" in panel.columns)
     print("leakage demo ...", flush=True)
     V.save_json(V.random_split_demo(panel, 3, products), "leakage_demo.json")
     print("leave-province-out ...", flush=True)
     V.leave_province_out(panel, 3, products).to_csv(V.VAL / "leave_province_out.csv", index=False)
+
+
+def stage_report():
+    from sevenhills.report import write
+    print(write())
 
 
 def stage_replay():

@@ -2,6 +2,7 @@
 
 Each source lands in its own folder under data/raw/. Run with `python -I`.
 Sources:
+  * BIPAD landslide incident labels 2016-2024 (NDRRMA), via the landslide-forecast-nepal repository
   * 77-district boundaries (OCHA COD via github.com/mesaugat/geoJSON-Nepal)
   * BGS METEOR rainfall-triggered landslide susceptibility, 90 m (Zenodo 18891753, ODbL)
   * Copernicus GLO-90 DEM tiles (public AWS bucket, no key)
@@ -37,6 +38,10 @@ def fetch(url: str, dest: Path, min_bytes: int = 1000) -> Path:
 
 
 def main() -> None:
+    # BIPAD (NDRRMA) verified landslide incidents 2016-2024, as published with the MIT-licensed
+    # landslide-forecast-nepal repository (downloaded from bipadportal.gov.np on 17 July 2025)
+    fetch("https://raw.githubusercontent.com/kelsdoerksen/landslide-forecast-nepal/main/Sample/"
+          "bipad_records_2016-2024_july172025download.csv", RAW / "bipad" / "bipad_records_2016-2024.csv")
     fetch("https://raw.githubusercontent.com/mesaugat/geoJSON-Nepal/master/nepal-districts-new.geojson",
           RAW / "boundaries" / "nepal-districts-77.geojson")
 

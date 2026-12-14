@@ -163,26 +163,33 @@ def per_year(P: pd.DataFrame) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------- leakage & spatial tests
-def random_split_demo(panel, h=3, products=("power",), seed=0) -> dict:
-    """What a careless random row split would claim (inflated by autocorrelation/overlapping windows)."""
+def random_split_demo(panel, h=3, products=("power",), seed=0, test_year=2024) -> dict:
+    """What a careless random row split would claim, scored on the SAME rows as the honest model.
+
+    Leaky model: trained on a random 80% of all rows 2016-2024, so it sees neighbouring days of the
+    test year, with overlapping rain and label windows. Honest model: trained only on years before
+    `test_year` (purged). Both are scored on the same held-out 20% of `test_year` rows, so any
+    difference is leakage, not a different base rate.
+    """
     y = f"y_{h}"
     cols = feature_columns(panel, h, True, products)
-    d = panel[panel[y].notna() & (panel["year"] <= 2024)]
+    d = panel[panel[y].notna() & (panel["year"] <= test_year)]
     rng = np.random.default_rng(seed)
     m = rng.random(len(d)) < 0.8
-    tr, te = d[m], d[~m]
-    sh = SevenHillsEnsemble(cols, calibrate=False)
-    sh.cfg = sh.cfg.__class__(n_bags=1)
-    sh.fit(tr, y)
-    p = sh.predict(te)
-    # same model, honest: forward-chaining test on 2024 only
-    tr2, te2 = split(panel, 2024, h)
-    sh2 = SevenHillsEnsemble(cols, calibrate=False)
-    sh2.cfg = sh2.cfg.__class__(n_bags=1)
-    sh2.fit(tr2, y)
-    p2 = sh2.predict(te2)
-    return {"h": h, "random_split_PR_AUC": pr_auc(te[y], p), "random_split_ROC_AUC": roc_auc(te[y], p),
-            "forward_2024_PR_AUC": pr_auc(te2[y], p2), "forward_2024_ROC_AUC": roc_auc(te2[y], p2)}
+    tr_leak, held = d[m], d[~m]
+    te = held[held["year"] == test_year]
+
+    def fit_one(train):
+        sh = SevenHillsEnsemble(cols, calibrate=False)
+        sh.cfg = sh.cfg.__class__(n_bags=1)
+        return sh.fit(train, y)
+
+    p_leak = fit_one(tr_leak).predict(te)
+    tr_fwd, _ = split(panel, test_year, h)
+    p_fwd = fit_one(tr_fwd).predict(te)
+    return {"h": h, "test_rows": int(len(te)), "test_base_rate": float(te[y].mean()),
+            "random_split_PR_AUC": pr_auc(te[y], p_leak), "random_split_ROC_AUC": roc_auc(te[y], p_leak),
+            "forward_PR_AUC": pr_auc(te[y], p_fwd), "forward_ROC_AUC": roc_auc(te[y], p_fwd)}
 
 
 def leave_province_out(panel, h=3, products=("power",), train_end=2022, test_years=(2023, 2024)) -> pd.DataFrame:
@@ -199,10 +206,13 @@ def leave_province_out(panel, h=3, products=("power",), train_end=2022, test_yea
         sh.cfg = sh.cfg.__class__(n_bags=3)
         sh.fit(tr, y)
         p = sh.predict(te)
-        clim = Climatology().fit(tr, y).predict(te)  # note: climatology of *other* provinces only
+        # unseen districts have no history, so the fair baseline is SEASONAL climatology learned from the
+        # other provinces: P(y | calendar month)
+        month_rate = tr.groupby(tr["date"].dt.month)[y].mean()
+        clim = te["date"].dt.month.map(month_rate).fillna(tr[y].mean()).values
         rows.append({"province": prov, "n_events": int(te[y].sum()), "PR_AUC": pr_auc(te[y], p),
                      "ROC_AUC": roc_auc(te[y], p), "base_rate": float(te[y].mean()),
-                     "PR_AUC_clim": pr_auc(te[y], clim)})
+                     "PR_AUC_clim": pr_auc(te[y], clim), "ROC_AUC_clim": roc_auc(te[y], clim)})
     return pd.DataFrame(rows)
 
 

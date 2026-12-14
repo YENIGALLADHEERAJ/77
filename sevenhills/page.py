@@ -200,9 +200,9 @@ footer{font-size:14px;color:var(--mute)}
 <div class="scroll"><table class="stack" id="alerts"></table></div>
 <div class="grid2">
   <div><h3>How a careless split inflates skill</h3><div id="leak"></div>
-    <p class="note">Same model and features. A random row split puts neighbouring days, with overlapping rain and label windows, on both sides of the split.</p></div>
+    <p class="note">Same model and features, scored on the same held-out 2024 rows. The random split puts neighbouring days, with overlapping rain and label windows, on both sides of the split.</p></div>
   <div><h3>Unseen provinces and unseen years</h3><div id="lpo"></div>
-    <p class="note">Trained on 2016–2022 in the other six provinces, tested on 2023–2024 in the province shown. Grey: climatology borrowed from the other provinces.</p></div>
+    <p class="note">Trained on 2016–2022 in the other six provinces, tested on 2023–2024 in the province shown. Grey: seasonal climatology (monthly rate) learned from the other provinces, since unseen districts have no history.</p></div>
 </div>
 </div></section>
 
@@ -340,8 +340,8 @@ if(sm.length){
 const gs=V.scores_gfs_subset||[];
 if(gs.length){const rr=[];for(const h of [1,3]){rr.push({grp:h===1?"Next day":"Next 3 days"});for(const [m,f,lab,cls] of [["climatology","none","Climatology",""],["sevenhills","none","Seven Hills, no forecast","sh"],["sevenhills","gfs","Seven Hills + GFS as issued","sh"],["sevenhills","perfect","Seven Hills + observed rain (bound)","ub"]]){const r=get(gs,h,m,f);if(r)rr.push({lab,v:r.PR_AUC,lo:r.PR_AUC_lo,hi:r.PR_AUC_hi,cls})}}bars($("barsg"),rr)}
 else $("barsg").textContent="Not available";
-if(V.leakage){const L=V.leakage;bars($("leak"),[{lab:"Random row split",v:L.random_split_PR_AUC},{lab:"Forward in time (2024)",v:L.forward_2024_PR_AUC,cls:"sh"}])}
-if(V.leave_province_out){const rr=[];for(const r of V.leave_province_out){rr.push({grp:r.province+` (${r.n_events} event windows)`});rr.push({lab:"Seven Hills",v:r.PR_AUC,cls:"sh"});rr.push({lab:"Climatology",v:r.PR_AUC_clim})}bars($("lpo"),rr)}
+if(V.leakage){const L=V.leakage;bars($("leak"),[{lab:"Random row split (leaky)",v:L.random_split_PR_AUC},{lab:"Trained before 2024 (honest)",v:L.forward_PR_AUC??L.forward_2024_PR_AUC,cls:"sh"}])}
+if(V.leave_province_out){const rr=[];for(const r of V.leave_province_out){rr.push({grp:r.province+` (${r.n_events} event windows)`});rr.push({lab:"Seven Hills",v:r.PR_AUC,cls:"sh"});rr.push({lab:"Seasonal climatology",v:r.PR_AUC_clim})}bars($("lpo"),rr)}
 
 // reliability
 const rel=$("rel");

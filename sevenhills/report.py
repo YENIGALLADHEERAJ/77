@@ -120,14 +120,32 @@ def write():
         s = g[(g.model == "sevenhills") & (g.fut == "none")].iloc[0]
         md.append(f"| {Y} | {_p(c.base_rate)} | {_f(c.PR_AUC)} | {_f(s.PR_AUC)} | {_f(s.BSS_vs_clim)} | {_f(s.ECE, 4)} |")
     md += ["", "## Leakage demonstration (next 3 days)", "",
-           f"- Random 80/20 row split: PR-AUC **{_f(leak['random_split_PR_AUC'])}**, ROC-AUC {_f(leak['random_split_ROC_AUC'])}",
-           f"- Same model, trained before 2024 and tested on 2024: PR-AUC **{_f(leak['forward_2024_PR_AUC'])}**, ROC-AUC {_f(leak['forward_2024_ROC_AUC'])}",
-           "", "A random split lets the model see neighbouring days with overlapping rain and label windows. Claims based on it overstate real skill.", "",
+           f"Both models are scored on the same {leak['test_rows']:,} held-out 2024 rows (base rate {_p(leak['test_base_rate'])}).", "",
+           f"- Leaky: trained on a random 80% of all 2016–2024 rows: PR-AUC **{_f(leak['random_split_PR_AUC'])}**, ROC-AUC {_f(leak['random_split_ROC_AUC'])}",
+           f"- Honest: trained only on years before 2024: PR-AUC **{_f(leak['forward_PR_AUC'])}**, ROC-AUC {_f(leak['forward_ROC_AUC'])}",
+           "", "The random split lets the model see neighbouring days of the test year, with overlapping rain and label windows. "
+           "The gap between the two numbers is what a careless evaluation would overstate.", "",
            "## Spatial generalisation: leave one province out (next 3 days)", "",
-           "Trained on 2016–2022 in the other provinces, tested on 2023–2024 in the held-out province.", "",
-           "| Province | Event windows | Seven Hills PR-AUC | Climatology from other provinces | ROC-AUC |", "|---|---|---|---|---|"]
+           "Trained on 2016–2022 in the other provinces, tested on 2023–2024 in the held-out province. Unseen districts have no "
+           "history, so the baseline is seasonal climatology (monthly rate) learned from the other provinces.", "",
+           "| Province | Event windows | Seven Hills PR-AUC | Seasonal climatology PR-AUC | Seven Hills ROC-AUC | Climatology ROC-AUC |",
+           "|---|---|---|---|---|---|"]
     for _, r in lpo.iterrows():
-        md.append(f"| {r.province} | {r.n_events} | {_f(r.PR_AUC)} | {_f(r.PR_AUC_clim)} | {_f(r.ROC_AUC)} |")
+        md.append(f"| {r.province} | {r.n_events} | {_f(r.PR_AUC)} | {_f(r.PR_AUC_clim)} | {_f(r.ROC_AUC)} | {_f(r.ROC_AUC_clim)} |")
+    pp = VAL / "predictions.parquet"
+    if pp.exists():
+        P = pd.read_parquet(pp, columns=["h", "model", "fut", "date", "p", "y"])
+        g = P[(P["h"] == 3) & (P["fut"] == "none") & P["model"].isin(["sevenhills", "climatology"])]
+        t = g.groupby(["model", g["date"].dt.month]).agg(p=("p", "mean"), obs=("y", "mean")).unstack(0)
+        md += ["", "## Calibration by month (next 3 days, no rain forecast, all test years)", "",
+               "| Month | Observed rate | Seven Hills mean probability | Climatology mean probability |", "|---|---|---|---|"]
+        for mth, r in t.iterrows():
+            md.append(f"| {mth} | {r[('obs', 'sevenhills')]:.2%} | {r[('p', 'sevenhills')]:.2%} | {r[('p', 'climatology')]:.2%} |")
+        md += ["", "**Known limitation.** The Platt recalibration is one global adjustment, fitted on the last training year. "
+               "Reported landslides keep rising, so it is pulled up by the monsoon. Dry-season probabilities come out roughly twice "
+               "the observed rate and peak-monsoon probabilities somewhat low. Alerts are unaffected in the dry season (values sit "
+               "far below Watch). Season-aware calibration is the planned fix. Every labelled year has already been used for "
+               "testing, so it can only be validated honestly on 2025–2026 BIPAD data, not tuned here."]
     top = imp[imp["h"] == 3].groupby("feature")["gain"].mean().sort_values(ascending=False).head(12)
     md += ["", "## What the model relies on (next 3 days, mean gain share across folds)", "",
            "| Feature | Gain share |", "|---|---|"] + [f"| `{k}` | {v:.1%} |" for k, v in top.items()]
