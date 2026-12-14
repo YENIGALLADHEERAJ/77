@@ -30,6 +30,11 @@ PURGE_DAYS = 30  # training rows whose label window ends within this many days o
 
 MONSOON_MONTHS = (6, 7, 8, 9)
 
+# Observed-weather products used by every published and operational Nepal model. ERA5 is excluded:
+# it appears about 5 days late, so features through t-1 cannot be built on the issue day. Its added
+# value is measured separately (sevenhills/era5_study.py), never mixed silently into the results.
+PRODUCTS = ("power",)
+
 
 @dataclass(frozen=True)
 class ModelConfig:

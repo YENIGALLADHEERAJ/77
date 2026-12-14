@@ -6,6 +6,7 @@
     python scripts/run_pipeline.py dashboard   # build the interactive risk map
     python scripts/run_pipeline.py robustness  # leakage demo + leave-one-province-out only
     python scripts/run_pipeline.py report      # write docs/VALIDATION.md from the outputs
+    python scripts/run_pipeline.py era5        # pre-specified ERA5-vs-POWER comparison (research only)
 """
 from __future__ import annotations
 
@@ -23,19 +24,10 @@ PANEL = config.PROCESSED / "panel.parquet"
 GFS_FUT = config.PROCESSED / "gfs_future.parquet"
 
 
-def products_available():
-    from sevenhills.weather import WX
-    era5_dir = WX / "era5"
-    n = len(list(era5_dir.glob("*.parquet"))) if era5_dir.exists() else 0
-    return ("power", "era5") if n == 77 else ("power",)
-
-
 def stage_panel():
     from sevenhills.features import build_panel, gfs_future_rain
-    from sevenhills.weather import fetch_era5, fetch_gfs, fetch_power
-    weather = {"power": fetch_power()}
-    if "era5" in products_available():
-        weather["era5"] = fetch_era5()
+    from sevenhills.weather import fetch_gfs, fetch_power
+    weather = {"power": fetch_power()}  # ERA5 features are added by sevenhills/era5_study.py only
     panel = build_panel(weather)
     panel.to_parquet(PANEL)
     print("panel", panel.shape, "products", list(weather), flush=True)
@@ -53,7 +45,7 @@ def stage_validate():
     from sevenhills import validation as V
     panel = pd.read_parquet(PANEL)
     gfs = pd.read_parquet(GFS_FUT) if GFS_FUT.exists() else None
-    products = tuple(p for p in ("power", "era5") if f"{p}_r1" in panel.columns)
+    products = config.PRODUCTS  # the operational product set; ERA5 is assessed in sevenhills/era5_study.py
     t0 = time.time()
     P, T, I = V.run(panel, gfs, primary="power", products=products)
     print(f"validation runs done in {time.time() - t0:.0f}s", flush=True)
@@ -72,7 +64,7 @@ def stage_robustness():
     """Leakage demonstration and leave-one-province-out test."""
     from sevenhills import validation as V
     panel = pd.read_parquet(PANEL)
-    products = tuple(p for p in ("power", "era5") if f"{p}_r1" in panel.columns)
+    products = config.PRODUCTS  # the operational product set; ERA5 is assessed in sevenhills/era5_study.py
     print("leakage demo ...", flush=True)
     V.save_json(V.random_split_demo(panel, 3, products), "leakage_demo.json")
     print("leave-province-out ...", flush=True)
@@ -87,6 +79,11 @@ def stage_report():
 def stage_replay():
     from sevenhills.replay import run_replays
     run_replays()
+
+
+def stage_era5():
+    from sevenhills.era5_study import run
+    run()
 
 
 def stage_dashboard():

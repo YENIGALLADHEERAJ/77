@@ -67,7 +67,7 @@ def train_frozen(panel: pd.DataFrame, horizons=config.HORIZONS) -> None:
     """Train on every labelled year and save. Thresholds come from the calibration hold-out (2024)."""
     for h in horizons:
         for fut in ("gfs", "none"):
-            cols = feature_columns(panel, h, fut == "gfs", ("power",))
+            cols = feature_columns(panel, h, fut == "gfs", config.PRODUCTS)
             tr = panel[panel[f"y_{h}"].notna()]
             m = SevenHillsEnsemble(cols).fit(tr, f"y_{h}")
             _, yy, pp = m.calib_holdout_

@@ -144,7 +144,7 @@ def build_panel(weather: dict[str, pd.DataFrame], start=config.PANEL_START, end=
 def feature_columns(panel: pd.DataFrame, horizon: int, with_forecast: bool = True,
                     products: tuple[str, ...] | None = None) -> list[str]:
     obs = [c for c in panel.columns
-           if c.split("_")[0] in (products or ("power", "era5")) and not c.startswith("fut_")]
+           if c.split("_")[0] in (products or config.PRODUCTS) and not c.startswith("fut_")]
     cols = obs + STATIC_COLS + ["doy_sin", "doy_cos"]
     if with_forecast:
         cols += [f"fut_rain_{horizon}", f"fut_rmax_{horizon}"]

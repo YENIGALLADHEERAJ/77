@@ -92,7 +92,7 @@ def run_replays(products=None):
     panel = pd.read_parquet(config.PROCESSED / "panel.parquet")
     gpath = config.PROCESSED / "gfs_future.parquet"
     gfs = pd.read_parquet(gpath) if gpath.exists() else None
-    products = products or tuple(p for p in ("power", "era5") if f"{p}_r1" in panel.columns)
+    products = products or config.PRODUCTS
     out = {}
     r24, m24 = _replay(panel, gfs, 2024, "2024-09-12", "2024-10-06", products=products)
     r26, m26 = _replay(panel, gfs, 2025, "2026-08-12", "2026-09-06", products=products)
