@@ -34,7 +34,7 @@ def headline(data: dict) -> dict:
 
 def render(data: dict, sus_png: str) -> str:
     k = headline(data)
-    title = "Seven Hills: landslide risk forecasts for Nepal"
+    title = "Seven Hills Nepal risk map"
     if "gfs_warned" in k:
         finding = (f"Trained only on 2016–2023, Seven Hills had a Warning out for {_pct(k['gfs_warned'])} of the district-days "
                    f"with reported landslides on 24–28 September 2024, {_pct(k['gfs_warned_ahead'])} at least a day ahead")
