@@ -161,7 +161,8 @@ def fetch_gfs(batch: int = 4) -> pd.DataFrame | None:
             df = pd.concat(parts, ignore_index=True)
             df["district"] = name
             df.to_parquet(d / f"{name}.parquet")
-        print(f"gfs: {len(list(d.glob('*.parquet')))}/{len(pts)} districts cached", flush=True)
+        done = sum(covers(d / f"{q.district}.parquet") for _, q in pts.iterrows())
+        print(f"gfs: {done}/{len(pts)} districts cover every period", flush=True)
         time.sleep(15)
     files = [d / f"{p.district}.parquet" for _, p in pts.iterrows()]
     if not all(covers(f) for f in files):

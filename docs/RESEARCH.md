@@ -177,7 +177,21 @@ tracking (Phase 3)  (accelerating slopes +                       overlay), JSON 
 - **Imagery exists.** Sentinel-2 L2A tile 45RUM has 89 scenes with less than 30% cloud between 6 Oct 2025 and 12 Aug 2026 (Earth Search STAC, public COGs). They are dense from October to April, sparse in the monsoon. The last clear scene is 12 Aug 2026, 14 days before the collapse.
 - **Precision mismatch.** Optical offset tracking resolves about 1 m (a tenth of a 10 m pixel). The reported precursor (~10 mm/month) is about a thousand times smaller. If that figure is right, the signal is visible only to Sentinel-1 InSAR, where the 6–12 day revisit, snow and ice decorrelation, and phase ambiguity (see `max_measurable_velocity`) are the limits.
 - **Seasonal confound.** Glaciers speed up every summer. A summer-2026 speed-up means nothing without the same season in 2024 and 2025 as a baseline.
-- **Plan:** (1) locate the source area from post-event imagery; (2) InSAR time series (LiCSAR frames or HyP3 + MintPy) for 2023–2026 over the north face; (3) Sentinel-2 offset tracking for metre-scale motion, with the same months of earlier years as controls; (4) run `precursor.analyse` blind, using data only up to each date, and report when, if ever, it would have raised "accelerating".
+- **InSAR feasibility, checked 14 Dec 2026** (`scripts/langtang_insar_feasibility.py`, `outputs/precursor/langtang_insar_*.csv`):
+  - Three COMET LiCSAR frames cover the Langtang Lirung source area (019D_06217, 121D_06267 descending; 085A_06253 ascending).
+    Their processed interferograms **stop between July 2024 and February 2025**, so none spans the months before the collapse.
+    A retrospective test needs on-demand processing of 2025–2026 Sentinel-1 data (ASF HyP3, which needs a free NASA Earthdata
+    login, or a local ISCE2 / SNAP chain).
+  - Even then, phase InSAR is unlikely to see the source itself. Over the archive, mean coherence **above 5,500 m is 0.06–0.09**
+    at 12, 24 and 48 days in all three frames, with no pixel above 0.4: the ice and rock faces decorrelate within one revisit.
+    Between 4,000 and 5,500 m it is 0.18–0.37, usable in places; below 4,000 m up to 0.51.
+  - **Conclusion:** for a high-altitude rock-ice source like this one, satellite precursor monitoring has to rely on **offset
+    tracking** (Sentinel-2 optical, or Sentinel-1 amplitude), which resolves metre-scale motion, not millimetres. Phase InSAR
+    remains the right tool for lower, vegetated or rocky slopes that creep before failing.
+- **Plan (revised):** (1) locate the source area from post-event imagery; (2) Sentinel-2 offset tracking over 2023–2026 for
+  metre-scale motion, with the same months of earlier years as controls; (3) Sentinel-1 amplitude offset tracking for the
+  cloudy monsoon months; (4) InSAR via HyP3 only for the 4,000–5,500 m slopes below the source; (5) run `precursor.analyse`
+  blind, using data only up to each date, and report when, if ever, it would have raised "accelerating".
 
 ## 9. Key sources
 - Doerksen K. et al. (2026) *AI-powered sub-seasonal forecasting of monsoon-triggered landslide impacts in Nepal*, npj Natural Hazards, doi:10.1038/s44304-026-00282-9 — https://github.com/kelsdoerksen/landslide-forecast-nepal

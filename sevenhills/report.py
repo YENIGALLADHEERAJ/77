@@ -72,6 +72,138 @@ def _findings(sm, sa, gs) -> list[str]:
     return out
 
 
+def _label_section(sm, gs, s24, lt) -> list[str]:
+    a_path, b_path = VAL / "bipad_date_audit.json", VAL / "before_label_fix.json"
+    if not a_path.exists():
+        return []
+    a = json.loads(a_path.read_text())
+    off = a["offset_days_csv_minus_api"]
+    md = ["## Label dates: a one-day shift, found and corrected (14 December 2026)", "",
+          f"The 2016–2024 BIPAD CSV export used for the first version of this report is the same set of records as the public "
+          f"BIPAD API, but its dates were converted from Nepal local midnight (00:00 +05:45) to UTC (18:15 the previous day) and "
+          f"truncated, so **every incident sat one day before the day it happened**. Evidence "
+          f"(`outputs/validation/bipad_date_audit.json`):", "",
+          f"- All {a['matched']:,} of {a['csv_incidents']:,} CSV landslide incidents match an API record by title and district; "
+          f"{a['share_one_day_early']:.1%} are exactly one day early ({off.get('-1', 0):,}). The other {a['csv_incidents'] - off.get('-1', 0)} "
+          f"matched a same-titled incident on a neighbouring day, and {a['non_minus_one_matches_with_same_title_record_one_day_later']} "
+          "of them also have a same-titled record exactly one day later.",
+          f"- Shifting the CSV by one day reproduces the API's district-day event flags exactly "
+          f"({a['district_day_event_flags_csv_plus_one_day_vs_api']['csv']:,} of "
+          f"{a['district_day_event_flags_csv_plus_one_day_vs_api']['api']:,}).",
+          f"- Example: the {a['example']['event']}, {a['example']['deaths']} deaths, is dated {a['example']['api_date']} by the API "
+          f"and {a['example']['csv_date']} by the CSV.", "",
+          "**Effect.** The shift put labels *earlier* than the real events. Features never saw rain after the true event, so it "
+          "was not leakage, but the models were scored against the wrong day: each 'next H days' window really covered days "
+          "t+1 to t+H. Labels now come from the API (local dates); every result in this report was re-run with the "
+          "configuration unchanged."]
+    if b_path.exists():
+        b = json.loads(b_path.read_text())
+        def now(df, h, m, f, col="PR_AUC"):
+            r = _get(df, h, m, f)
+            return None if r is None else r[col]
+        rows = [("Monsoon, next 3 days: climatology PR-AUC", b["monsoon_h3_pr_auc"]["climatology"], now(sm, 3, "climatology", "none")),
+                ("Monsoon, next 3 days: Seven Hills, no forecast", b["monsoon_h3_pr_auc"]["sevenhills_none"], now(sm, 3, "sevenhills", "none")),
+                ("Monsoon, next 3 days: observed future rain (upper bound)", b["monsoon_h3_pr_auc"]["sevenhills_perfect"], now(sm, 3, "sevenhills", "perfect"))]
+        if gs is not None:
+            rows += [("2024 monsoon, as-issued GFS, next 3 days: climatology", b["gfs_2024_h3_pr_auc"]["climatology"], now(gs, 3, "climatology", "none")),
+                     ("2024 monsoon, as-issued GFS, next 3 days: Seven Hills with GFS", b["gfs_2024_h3_pr_auc"]["sevenhills_gfs"], now(gs, 3, "sevenhills", "gfs")),
+                     ("2024 monsoon, GFS: Brier skill vs climatology", b["gfs_2024_h3_bss"], now(gs, 3, "sevenhills", "gfs", "BSS_vs_clim"))]
+        if s24 is not None:
+            r = s24[(s24.h == 3) & (s24.fut == "gfs")]
+            rows.append(("24–28 Sept 2024 replay: windows warned (GFS, next 3 days)", b["sept2024_h3_gfs_warned"],
+                         float(r["warned(level>=2)"].iloc[0]) if len(r) else None))
+        if lt is not None:
+            g = lt[lt.fut == "gfs"]["lead_days"]
+            rows.append(("24–28 Sept 2024 replay: mean lead time of warnings (days)", b["sept2024_h3_gfs_mean_lead_days"],
+                         float(g.mean()) if len(g) else None))
+        md += ["", "| Headline number | With one-day-early dates | With corrected dates |", "|---|---|---|"]
+        md += [f"| {k} | {_f(x)} | {_f(y)} |" for k, x, y in rows]
+    return md + [""]
+
+
+def _holdout_section() -> list[str]:
+    need = ["holdout_scores.csv", "holdout_paired.csv", "holdout_alerts.csv", "holdout_calibration.csv", "holdout_decision.json"]
+    if not all((VAL / n).exists() for n in need):
+        return []
+    sc, pr = pd.read_csv(VAL / "holdout_scores.csv"), pd.read_csv(VAL / "holdout_paired.csv")
+    al, ca = pd.read_csv(VAL / "holdout_alerts.csv"), pd.read_csv(VAL / "holdout_calibration.csv")
+    dec = json.loads((VAL / "holdout_decision.json").read_text())
+    name = {("climatology", "none"): "Climatology", ("sevenhills", "none"): "Seven Hills, no rain forecast",
+            ("sevenhills", "gfs"): "Seven Hills, **GFS as issued**", ("sevenhills", "perfect"): "Seven Hills, observed future rain (upper bound)"}
+    md = ["## Sealed hold-out: 2025–2026, never used before", "",
+          "Every year to 2024 was used in development. **2025 and 2026 were not used for anything** until this test, whose design "
+          "was committed to git before any prediction was scored (`sevenhills/holdout.py`). The models are the frozen operational "
+          f"models exactly as the daily job loads them (trained on 2016–2024). Labels: BIPAD API, {dec['labels']['start']} to "
+          f"{dec['labels']['end']}. Late entries in BIPAD can make the final weeks under-reported, which lowers scores.", ""]
+    for subset, title in (("all", "All days"), ("gfs_window", "Monsoon windows with as-issued GFS (15 May – 15 Oct 2025 and 2026)")):
+        g = sc[(sc.h == 3) & (sc.subset == subset) & (~sc.season_cal)]
+        if g.empty:
+            continue
+        md += [f"### {title}, next 3 days", "",
+               "| Model | Event windows | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology | ECE |", "|---|---|---|---|---|---|"]
+        for (m, f), lab in name.items():
+            r = g[(g.model == m) & (g.fut == f)]
+            if r.empty:
+                continue
+            r = r.iloc[0]
+            md.append(f"| {lab} | {int(r.event_windows):,} | {_f(r.PR_AUC)} [{_f(r.PR_AUC_lo)}–{_f(r.PR_AUC_hi)}] | {_f(r.ROC_AUC)} | "
+                      f"{_f(r.BSS_vs_clim)} | {_f(r.ECE, 4)} |")
+        md.append("")
+    md += ["Paired differences on identical rows (block bootstrap over district-months, 95% intervals):", "",
+           "| H | Rows | Metric | Comparison | Difference [95% CI] |", "|---|---|---|---|---|"]
+    for _, r in pr.iterrows():
+        md.append(f"| {r.h} | {r.subset.replace('_', ' ')} | {r.metric} | {r.comparison} | {r['diff']:+.4f} [{r.diff_lo:+.4f} to {r.diff_hi:+.4f}] |")
+    a = al[(al.h == 3) & (~al.season_cal)]
+    if len(a):
+        md += ["", "### Alerts at the frozen thresholds, next 3 days", "",
+               "| Rows | Rain input | Year | Event windows | Warned (≥ Warning) | False-alarm ratio | Windows with deaths or missing | Of those warned |",
+               "|---|---|---|---|---|---|---|---|"]
+        for _, r in a.sort_values(["subset", "fut", "year"]).iterrows():
+            md.append(f"| {r.subset.replace('_', ' ')} | {FUT.get(r.fut, r.fut)} | {r.year} | {int(r.event_windows):,} | {_p(r.hit_rate_warning)} | "
+                      f"{_p(r.false_alarm_ratio)} | {int(r.fatal_windows)} | {_p(r.fatal_hit_rate_warning)} |")
+    c = ca[ca.h == 3]
+    if len(c):
+        md += ["", "### Calibration by season, next 3 days, no rain forecast", "",
+               "| Calibration | Season | Observed rate | Mean probability | Ratio | ECE | Brier |", "|---|---|---|---|---|---|---|"]
+        for _, r in c.sort_values(["season_cal", "season"]).iterrows():
+            md.append(f"| {'season-aware (pre-specified fix)' if r.season_cal else 'global (current)'} | {r.season} | {r.observed_rate:.2%} | "
+                      f"{r.mean_p:.2%} | {r.ratio_p_to_observed:.2f} | {_f(r.ECE, 4)} | {_f(r.Brier, 5)} |")
+        d = dec["season_calibration"]
+        verdict = ("**Adopted:** the pre-registered rule passed, so the daily job now applies the season-aware layer (with its own "
+                   "thresholds, chosen on the 2024 hold-out)." if d["adopt"] else
+                   "**Not adopted:** the pre-registered rule (Brier improvement with a 95% interval below zero) did not pass, so "
+                   "the daily job keeps the global calibration.")
+        md += ["", f"Brier difference, season-aware minus global: {d['brier_diff']:+.6f} [{d['lo']:+.6f} to {d['hi']:+.6f}]. {verdict}"]
+    return md + [""]
+
+
+def _era5_section() -> list[str]:
+    f = VAL / "era5_study.csv"
+    if not f.exists():
+        return []
+    e = pd.read_csv(f)
+    lab = {"PE - P": "ERA5 through t−1 (not available operationally)", "PE5 - P": "ERA5 through t−6 (operationally available)"}
+    md = ["## Does ERA5 add anything beyond NASA POWER? (pre-registered, research only)", "",
+          "ERA5 rain and soil moisture (Open-Meteo archive) added to the POWER features, forward-chaining 2019–2024, next 3 days, "
+          "paired PR-AUC differences on identical rows (`sevenhills/era5_study.py`). ERA5 is published about five days late, so "
+          "only the lagged variant could run in a daily job.", "",
+          "| Rain forecast in model | Months | Variant | Event windows | PR-AUC POWER only | PR-AUC with ERA5 | Difference [95% CI] | Years better |",
+          "|---|---|---|---|---|---|---|---|"]
+    for _, r in e.iterrows():
+        md.append(f"| {FUT.get(r.fut, r.fut)} | {r.subset} | {lab.get(r.comparison, r.comparison)} | {int(r.events):,} | {_f(r.PR_AUC_P)} | "
+                  f"{_f(r.PR_AUC_variant)} | {r['diff']:+.4f} [{r.diff_lo:+.4f} to {r.diff_hi:+.4f}] | {int(r.years_better)} of {int(r.years)} |")
+    prov = VAL / "era5_study_csv_dates_provisional.csv"
+    if prov.exists():
+        q = pd.read_csv(prov)
+        r = q[(q.fut == "none") & (q.subset == "all") & (q.comparison == "PE5 - P")]
+        if len(r):
+            r = r.iloc[0]
+            md += ["", f"*Disclosure:* the first run of this study used the one-day-early label dates. Its primary operational comparison "
+                       f"(no forecast, all months, ERA5 through t−6) gave {r['diff']:+.4f} [{r.diff_lo:+.4f} to {r.diff_hi:+.4f}]; "
+                       "the table above is the re-run on corrected dates."]
+    return md + [""]
+
+
 def write():
     sa = pd.read_csv(VAL / "scores_all.csv")
     sm = pd.read_csv(VAL / "scores_monsoon.csv")
@@ -88,7 +220,8 @@ def write():
           "## Protocol", "",
           f"- Forward-chaining test years {', '.join(map(str, config.TEST_YEARS))}: each year is forecast by models trained only on "
           f"earlier years. Training rows within {config.PURGE_DAYS} days of the test start are purged.",
-          "- Unit: district × issue day. Target: ≥1 BIPAD landslide incident in the district during the next H days (H = 1, 3, 7).",
+          "- Unit: district × issue day. Target: ≥1 BIPAD landslide incident in the district during the next H days (H = 1, 3, 7). "
+          "Incident dates are Nepal local dates from the BIPAD API (see *Label dates* below).",
           "- Observed inputs end the day before issue (enforced and unit-tested in `tests/test_leakage.py`).",
           "- The rain-forecast model is trained with observed future rain (perfect prog). It is scored (a) with GFS forecasts as issued "
           "(2024 monsoon only; the archive starts in 2024) and (b) with observed future rain, an **upper bound that is not forecast skill**.",
@@ -97,6 +230,8 @@ def write():
           "- **Disclosure:** during development the 2022 and 2024 test folds were inspected once to decide whether to add a district-history "
           "feature (not added, since the result was mixed). No other choice was tuned on test data.", ""]
     md += ["## Key findings (generated from the tables below)", ""] + _findings(sm, sa, gs) + [""]
+    md += _label_section(sm, gs, s24, lt)
+    md += _holdout_section()
     for subset, df in (("Monsoon months (June–September)", sm), ("All months", sa)):
         md += [f"## Skill: {subset}", ""]
         for h in config.HORIZONS:
@@ -141,11 +276,13 @@ def write():
                "| Month | Observed rate | Seven Hills mean probability | Climatology mean probability |", "|---|---|---|---|"]
         for mth, r in t.iterrows():
             md.append(f"| {mth} | {r[('obs', 'sevenhills')]:.2%} | {r[('p', 'sevenhills')]:.2%} | {r[('p', 'climatology')]:.2%} |")
+        hd = VAL / "holdout_decision.json"
+        fix = ("A season-aware layer was tested on the sealed 2025–2026 hold-out (see above) and "
+               + ("adopted." if json.loads(hd.read_text())["season_calibration"]["adopt"] else "did not pass, so the limitation stands.")
+               if hd.exists() else "Season-aware calibration is the planned fix, testable only on 2025–2026.")
         md += ["", "**Known limitation.** The Platt recalibration is one global adjustment, fitted on the last training year. "
-               "Reported landslides keep rising, so it is pulled up by the monsoon. Dry-season probabilities come out roughly twice "
-               "the observed rate and peak-monsoon probabilities somewhat low. Alerts are unaffected in the dry season (values sit "
-               "far below Watch). Season-aware calibration is the planned fix. Every labelled year has already been used for "
-               "testing, so it can only be validated honestly on 2025–2026 BIPAD data, not tuned here."]
+               "Reported landslides keep rising, so it is pulled up by the monsoon, and dry-season probabilities come out above the "
+               "observed rate. Alerts are unaffected in the dry season (values sit far below Watch). " + fix]
     top = imp[imp["h"] == 3].groupby("feature")["gain"].mean().sort_values(ascending=False).head(12)
     md += ["", "## What the model relies on (next 3 days, mean gain share across folds)", "",
            "| Feature | Gain share |", "|---|---|"] + [f"| `{k}` | {v:.1%} |" for k, v in top.items()]
@@ -176,9 +313,11 @@ def write():
                       f"{r['calibrated median width (days)']:.0f} | {r['median lead (days)']:.0f} | {r['median |error| (days)']:.0f} |")
         md += ["", "Early windows (half-way through acceleration) remain over-confident. Synthetic physics is cleaner than real slopes, "
                "so k must be re-fitted on real monitored failures before operational use."]
+    md += _era5_section()
     md += ["", "## Out of scope: 26 August 2026 Langtang rock-ice avalanche", "",
-           "No rain triggered the event, so the rainfall model has no basis to forecast it, and BIPAD labels for 2026 are not "
-           "available to score it. See `docs/RESEARCH.md` §2.1 and the precursor track (`sevenhills/precursor.py`).", ""]
+           "No rain triggered the event, so the rainfall model has no basis to forecast it. BIPAD's API lists no landslide in "
+           "Rasuwa on 25–28 August 2026 (one 'High Altitude' incident on 28 August, without casualties), so the event cannot "
+           "be scored with BIPAD labels either. See `docs/RESEARCH.md` §2.1 and the precursor track (`sevenhills/precursor.py`).", ""]
     out = config.ROOT / "docs" / "VALIDATION.md"
     out.write_text("\n".join(md), encoding="utf8")
     return out
