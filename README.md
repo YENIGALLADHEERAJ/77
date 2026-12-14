@@ -20,6 +20,10 @@ model can see.
 
 ## Results so far (all on years the models never saw)
 
+> **Nepal numbers are being re-run (14 December 2026).** The original label file dated every BIPAD incident one day
+> early (`outputs/validation/bipad_date_audit.json`). The labels are fixed in the code; the Nepal rows below and
+> `docs/VALIDATION.md` still show the old results. The World rows are not affected.
+
 | Test | Result | Details |
 |---|---|---|
 | World, 2014–2021, next 3 days, no rain forecast | PR-AUC **0.124** [0.103–0.137] vs climatology 0.096; better on 5 of 6 continents and in all 8 test years | `docs/WORLD.md` |
