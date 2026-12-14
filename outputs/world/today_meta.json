@@ -9,5 +9,7 @@
     "warning": 0.12201377399601102,
     "emergency": 0.4057484657655393
   },
-  "cells_at_warning": 8
+  "cells_at_warning": 8,
+  "cells_no_data": 78,
+  "generated_utc": "2026-12-14T06:40+00:00"
 }

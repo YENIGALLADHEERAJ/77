@@ -35,8 +35,11 @@ def _climatology(R: np.ndarray, D: pd.DatetimeIndex) -> np.ndarray:
 
 
 def build_rows(R: np.ndarray, D: pd.DatetimeIndex, cell_ids: np.ndarray, statics: pd.DataFrame,
-               rows: pd.DataFrame, horizons=(1, 3, 7), chunk: int = 1500) -> pd.DataFrame:
-    """Features for the requested (cell, date) rows. `R` columns follow `cell_ids`."""
+               rows: pd.DataFrame, horizons=(1, 3, 7), chunk: int = 1500, clim_all: np.ndarray | None = None) -> pd.DataFrame:
+    """Features for the requested (cell, date) rows. `R` columns follow `cell_ids`.
+
+    `clim_all` (366 x cells, same order) may be passed precomputed, e.g. by the operational job, which
+    only holds the most recent months of rain and cannot recompute the 2006-2015 climatology."""
     col_of = pd.Series(np.arange(len(cell_ids)), index=cell_ids)
     t_of = pd.Series(np.arange(len(D)), index=D)
     rows = rows[rows["cell"].isin(col_of.index) & rows["date"].isin(t_of.index)].copy()
@@ -57,7 +60,7 @@ def build_rows(R: np.ndarray, D: pd.DatetimeIndex, cell_ids: np.ndarray, statics
         S = np.vstack([np.zeros((1, X.shape[1])), np.cumsum(X, axis=0)])
         M = np.vstack([np.zeros((1, X.shape[1])), np.cumsum(miss, axis=0)])
         api = lfilter([1.0], [1.0, -0.9], X, axis=0)
-        clim = _climatology(Rc, D)
+        clim = clim_all[:, cols] if clim_all is not None else _climatology(Rc, D)
         t = sel["_t"].values
         c = sel["_c"].values - start
         f = {}
