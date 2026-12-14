@@ -1,7 +1,9 @@
 {
   "h": 3,
-  "random_split_PR_AUC": 0.3095385336856584,
-  "random_split_ROC_AUC": 0.9169260353709714,
-  "forward_2024_PR_AUC": 0.34447347661841776,
-  "forward_2024_ROC_AUC": 0.8988712998805467
+  "test_rows": 5750,
+  "test_base_rate": 0.05565217391304348,
+  "random_split_PR_AUC": 0.5096096846167654,
+  "random_split_ROC_AUC": 0.9305944981583794,
+  "forward_PR_AUC": 0.3715396760373587,
+  "forward_ROC_AUC": 0.9025500690607735
 }

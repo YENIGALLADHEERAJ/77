@@ -57,8 +57,8 @@ def _susceptibility_png() -> str:
     w, h = int((LON1 - LON0) / res), int((LAT1 - LAT0) / res)
     dst = np.full((h, w), np.nan, dtype="float32")
     with rasterio.open(config.METEOR_DIR / "SusceptibilityRainfall.tif") as src:
-        src_arr = src.read(1).astype("float32")
-        src_arr[src_arr < -1e30] = np.nan
+        raw = src.read(1)
+        src_arr = np.where(raw < -1e30, np.nan, raw).astype("float32")  # mask float64 nodata before the cast
         reproject(src_arr, dst, src_transform=src.transform, src_crs=src.crs, src_nodata=np.nan,
                   dst_transform=from_bounds(LON0, LAT0, LON1, LAT1, w, h), dst_crs="EPSG:4326",
                   dst_nodata=np.nan, resampling=Resampling.average)

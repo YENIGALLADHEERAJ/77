@@ -1,0 +1,620 @@
+{
+  "sept2024": {
+    "h1_gfs": {
+      "thresholds": {
+        "watch": 0.02988448284412454,
+        "warning": 0.09007692016865466,
+        "emergency": 0.17599469769343654
+      },
+      "train_end": "2023-12-01",
+      "n_train": 215677
+    },
+    "h1_none": {
+      "thresholds": {
+        "watch": 0.02806558829781594,
+        "warning": 0.0715614104899798,
+        "emergency": 0.14276255227787513
+      },
+      "train_end": "2023-12-01",
+      "n_train": 215677
+    },
+    "h3_gfs": {
+      "thresholds": {
+        "watch": 0.07048400329073697,
+        "warning": 0.17538641590776688,
+        "emergency": 0.4352467823179403
+      },
+      "train_end": "2023-12-01",
+      "n_train": 215677
+    },
+    "h3_none": {
+      "thresholds": {
+        "watch": 0.0769239017447323,
+        "warning": 0.1392105671354772,
+        "emergency": 0.3258950074320368
+      },
+      "train_end": "2023-12-01",
+      "n_train": 215677
+    }
+  },
+  "aug2026": {
+    "h1_gfs": {
+      "thresholds": {
+        "watch": 0.04286304578372423,
+        "warning": 0.1517565538680774,
+        "emergency": 0.32659591983596054
+      },
+      "train_end": "2024-12-01",
+      "n_train": 243859
+    },
+    "h1_none": {
+      "thresholds": {
+        "watch": 0.046240734903802115,
+        "warning": 0.11829488499386448,
+        "emergency": 0.26083553267887655
+      },
+      "train_end": "2024-12-01",
+      "n_train": 243859
+    },
+    "h3_gfs": {
+      "thresholds": {
+        "watch": 0.10115682895212576,
+        "warning": 0.17889816720083793,
+        "emergency": 0.6052833800940862
+      },
+      "train_end": "2024-12-01",
+      "n_train": 243859
+    },
+    "h3_none": {
+      "thresholds": {
+        "watch": 0.10296491732206858,
+        "warning": 0.171741800041803,
+        "emergency": 0.4948640997180218
+      },
+      "train_end": "2024-12-01",
+      "n_train": 243859
+    }
+  },
+  "aug2026_rain": [
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-15",
+      "power_r1": 24.28
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-15",
+      "power_r1": 24.28
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-16",
+      "power_r1": 14.83
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-16",
+      "power_r1": 14.83
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-17",
+      "power_r1": 14.38
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-17",
+      "power_r1": 14.38
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-18",
+      "power_r1": 23.96
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-18",
+      "power_r1": 23.96
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-19",
+      "power_r1": 19.71
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-19",
+      "power_r1": 19.71
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-20",
+      "power_r1": 17.21
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-20",
+      "power_r1": 17.21
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-21",
+      "power_r1": 24.63
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-21",
+      "power_r1": 24.63
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-22",
+      "power_r1": 5.8
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-22",
+      "power_r1": 5.8
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-23",
+      "power_r1": 2.95
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-23",
+      "power_r1": 2.95
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-24",
+      "power_r1": 1.84
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-24",
+      "power_r1": 1.84
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-25",
+      "power_r1": 5.04
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-25",
+      "power_r1": 5.04
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-26",
+      "power_r1": 0.73
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-26",
+      "power_r1": 0.73
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-27",
+      "power_r1": 8.37
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-27",
+      "power_r1": 8.37
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-28",
+      "power_r1": 12.31
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-28",
+      "power_r1": 12.31
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-29",
+      "power_r1": 2.92
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-29",
+      "power_r1": 2.92
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-30",
+      "power_r1": 17.42
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-30",
+      "power_r1": 17.42
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-07-31",
+      "power_r1": 5.08
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-07-31",
+      "power_r1": 5.08
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-01",
+      "power_r1": 5.82
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-01",
+      "power_r1": 5.82
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-02",
+      "power_r1": 12.2
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-02",
+      "power_r1": 12.2
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-03",
+      "power_r1": 26.34
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-03",
+      "power_r1": 26.34
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-04",
+      "power_r1": 19.58
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-04",
+      "power_r1": 19.58
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-05",
+      "power_r1": 14.2
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-05",
+      "power_r1": 14.2
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-06",
+      "power_r1": 19.48
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-06",
+      "power_r1": 19.48
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-07",
+      "power_r1": 11.35
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-07",
+      "power_r1": 11.35
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-08",
+      "power_r1": 1.43
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-08",
+      "power_r1": 1.43
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-09",
+      "power_r1": 3.38
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-09",
+      "power_r1": 3.38
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-10",
+      "power_r1": 6.88
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-10",
+      "power_r1": 6.88
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-11",
+      "power_r1": 14.07
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-11",
+      "power_r1": 14.07
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-12",
+      "power_r1": 2.96
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-12",
+      "power_r1": 2.96
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-13",
+      "power_r1": 0.98
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-13",
+      "power_r1": 0.98
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-14",
+      "power_r1": 20.23
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-14",
+      "power_r1": 20.23
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-15",
+      "power_r1": 8.86
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-15",
+      "power_r1": 8.86
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-16",
+      "power_r1": 12.41
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-16",
+      "power_r1": 12.41
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-17",
+      "power_r1": 11.48
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-17",
+      "power_r1": 11.48
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-18",
+      "power_r1": 5.5
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-18",
+      "power_r1": 5.5
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-19",
+      "power_r1": 3.56
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-19",
+      "power_r1": 3.56
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-20",
+      "power_r1": 16.16
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-20",
+      "power_r1": 16.16
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-21",
+      "power_r1": 6.28
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-21",
+      "power_r1": 6.28
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-22",
+      "power_r1": 18.76
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-22",
+      "power_r1": 18.76
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-23",
+      "power_r1": 15.58
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-23",
+      "power_r1": 15.58
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-24",
+      "power_r1": 4.02
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-24",
+      "power_r1": 4.02
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-25",
+      "power_r1": 5.58
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-25",
+      "power_r1": 5.58
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-26",
+      "power_r1": 0.46
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-26",
+      "power_r1": 0.46
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-27",
+      "power_r1": 1.91
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-27",
+      "power_r1": 1.91
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-28",
+      "power_r1": 6.55
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-28",
+      "power_r1": 6.55
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-29",
+      "power_r1": 15.77
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-29",
+      "power_r1": 15.77
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-30",
+      "power_r1": 16.1
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-30",
+      "power_r1": 16.1
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-08-31",
+      "power_r1": 9.46
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-08-31",
+      "power_r1": 9.46
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-01",
+      "power_r1": 11.39
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-01",
+      "power_r1": 11.39
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-02",
+      "power_r1": 12.9
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-02",
+      "power_r1": 12.9
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-03",
+      "power_r1": 3.57
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-03",
+      "power_r1": 3.57
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-04",
+      "power_r1": 4.0
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-04",
+      "power_r1": 4.0
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-05",
+      "power_r1": 5.35
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-05",
+      "power_r1": 5.35
+    },
+    {
+      "district": "Nuwakot",
+      "date": "2026-09-06",
+      "power_r1": 1.29
+    },
+    {
+      "district": "Rasuwa",
+      "date": "2026-09-06",
+      "power_r1": 1.29
+    }
+  ]
+}
