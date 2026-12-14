@@ -1,0 +1,11 @@
+{
+  "label_counts": {
+    "North America": 10065,
+    "Asia": 5001,
+    "Europe": 4869,
+    "South America": 1194,
+    "Africa": 384,
+    "Oceania": 317
+  },
+  "n_events": 21830
+}

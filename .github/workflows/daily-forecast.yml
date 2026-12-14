@@ -1,4 +1,6 @@
 # Daily Seven Hills forecast. 00:15 UTC = 06:00 Nepal time.
+# Two independent jobs, so a failure in one layer never blocks the other.
+# world: needs only the committed frozen artifacts (outputs/models/world_*) and NOAA CPC rain.
 # Requires the processed panel or the frozen models (outputs/models) to be available to the job,
 # e.g. restored from a release asset or a cache. Outputs are uploaded as an artifact; wiring the CAP
 # files to an SMS / CAP aggregator is a deployment decision for the operating agency.
@@ -27,3 +29,24 @@ jobs:
           path: |
             outputs/forecast/
             outputs/dashboard/index.html
+
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -I scripts/download_global.py --operational
+      - run: python -m sevenhills.world.operational forecast
+      - run: python -m sevenhills.world.dashboard
+      - run: python scripts/check_world_dashboard.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sevenhills-world-forecast
+          path: |
+            outputs/world/today.parquet
+            outputs/world/today_meta.json
+            outputs/world/index.html

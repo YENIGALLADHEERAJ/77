@@ -8,6 +8,7 @@ import pandas as pd
 from shapely.geometry import shape
 
 from .. import config
+from .grid import CELLS as RAW_CELLS
 from .grid import COUNTRIES, build_cells
 from .labels import load_events
 from .page import render
@@ -33,8 +34,25 @@ def _countries(tol: float = 0.15):
     return out
 
 
+LABEL_COUNTS = OUT / "label_counts.json"
+FROZEN_CELLS = config.OUTPUTS / "models" / "world_cells.parquet"
+
+
+def _label_counts(cells: pd.DataFrame) -> dict:
+    """Catalogued events per continent. Cached so the daily job does not need the 300 MB catalogue."""
+    try:
+        ev = load_events().merge(cells[["continent"]].reset_index(), on="cell", how="inner")
+    except FileNotFoundError:
+        return json.loads(LABEL_COUNTS.read_text())
+    counts = ev.groupby("continent").size().sort_values(ascending=False).astype(int).to_dict()
+    out = {"label_counts": counts, "n_events": int(len(ev))}
+    LABEL_COUNTS.write_text(json.dumps(out, indent=2))
+    return out
+
+
 def build() -> str:
-    cells = build_cells().set_index("cell")
+    # the daily job has only the frozen artifacts; a full checkout has the raw grid
+    cells = (build_cells() if RAW_CELLS.exists() else pd.read_parquet(FROZEN_CELLS)).set_index("cell")
     today = pd.read_parquet(OUT / "today.parquet")
     meta = json.loads((OUT / "today_meta.json").read_text())
     names = sorted(cells["country"].dropna().unique().tolist())
@@ -61,9 +79,7 @@ def build() -> str:
         p = OUT / f"{name}.csv"
         if p.exists():
             data[name] = json.loads(pd.read_csv(p).to_json(orient="records"))
-    ev = load_events().merge(cells[["continent"]].reset_index(), on="cell", how="inner")
-    data["label_counts"] = ev.groupby("continent").size().sort_values(ascending=False).astype(int).to_dict()
-    data["n_events"] = int(len(ev))
+    data.update(_label_counts(cells))
     html = render(data)
     out = OUT / "index.html"
     out.write_text(html, encoding="utf8")
