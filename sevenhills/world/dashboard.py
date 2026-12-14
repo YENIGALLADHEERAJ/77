@@ -75,6 +75,12 @@ def build() -> str:
     if "level" in today.columns:
         data["lv"] = today["level"].astype(int).tolist()
         data["thresholds"] = meta.get("thresholds")
+    if "fr" in today.columns and today["fr"].notna().any():
+        data["fr"] = [None if pd.isna(v) else round(float(v), 1) for v in today["fr"].values]
+    if (OUT / "gefs_scores_a.csv").exists():
+        data["gefs_scores"] = json.loads(pd.read_csv(OUT / "gefs_scores_a.csv").to_json(orient="records"))
+    if (OUT / "gefs_decision.json").exists():
+        data["gefs_decision"] = json.loads((OUT / "gefs_decision.json").read_text())
     for name in ("scores", "leave_continent_out"):
         p = OUT / f"{name}.csv"
         if p.exists():

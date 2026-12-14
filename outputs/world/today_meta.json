@@ -9,7 +9,8 @@
     "warning": 0.12201377399601102,
     "emergency": 0.4057484657655393
   },
+  "rain_forecast": "none: GEFS model not validated",
   "cells_at_warning": 8,
   "cells_no_data": 78,
-  "generated_utc": "2026-12-14T10:14+00:00"
+  "generated_utc": "2026-12-14T10:29+00:00"
 }

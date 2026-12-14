@@ -16,6 +16,89 @@ def _f(x, d=3):
     return "–" if pd.isna(x) else f"{x:.{d}f}"
 
 
+def _pct(x):
+    return "–" if pd.isna(x) else f"{x:+.1%}"
+
+
+def _gefs_section() -> list[str]:
+    """Pre-registered GEFS test (forecast_skill.py). Empty if it has not been run."""
+    need = ["gefs_scores_a.csv", "gefs_scores_b.csv", "gefs_paired.csv", "gefs_by_year.csv",
+            "gefs_forecast_quality.csv", "gefs_decision.json"]
+    if not all((OUT / n).exists() for n in need):
+        return []
+    sa, sb = pd.read_csv(OUT / "gefs_scores_a.csv"), pd.read_csv(OUT / "gefs_scores_b.csv")
+    pr, yr = pd.read_csv(OUT / "gefs_paired.csv"), pd.read_csv(OUT / "gefs_by_year.csv")
+    fq, dec = pd.read_csv(OUT / "gefs_forecast_quality.csv"), json.loads((OUT / "gefs_decision.json").read_text())
+    md = ["", "## Real rain forecasts: a pre-registered test with GEFSv12", "",
+          "The design below was committed to git before any result was computed (`sevenhills/world/forecast_skill.py`).",
+          "",
+          "- **Forecast:** NOAA GEFSv12 control run of 00 UTC on the day before issue (available about 18 hours before the "
+          "issue day starts), UTC days t−1 to t+2, area-averaged onto each 0.5° cell. Training and test A use the GEFSv12 "
+          "**reforecast** (2000–2019, the same model NOAA has run operationally since September 2020). Test B uses the "
+          "operational runs **as NOAA issued them**.",
+          "- **Variants:** *none* (the published model); *GEFS (MOS)*, trained and tested on GEFS values, the pre-registered "
+          "primary; *GEFS (perfect prog)*, the observed-rain model fed GEFS values, as in the Nepal layer; *perfect*, observed "
+          "future rain, an unreachable upper bound. Same rows, labels, other features and hyper-parameters.",
+          "- **Decision rule:** the daily job switches to the GEFS model only if the 95% interval of the test-A PR-AUC difference "
+          "(GEFS − none) lies above zero and test B's interval does not lie below zero.", "",
+          "### Test A: forward-chaining 2014–2019 (reforecast)", "",
+          "| Region | Event windows | Climatology | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |",
+          "|---|---|---|---|---|---|---|"]
+
+    def row(S, reg):
+        g = S[S.region == reg]
+        get = lambda m, f: g[(g.model == m) & (g.fut == f)]
+        n, c = get("sevenhills", "none"), get("climatology", "none")
+        if n.empty or c.empty:
+            return None
+        v = [get("sevenhills", f) for f in ("gefs", "gefs_pp", "perfect")]
+        cell = lambda x: f"{_f(x.iloc[0].PR_AUC)} [{_f(x.iloc[0].PR_AUC_lo)}–{_f(x.iloc[0].PR_AUC_hi)}]" if not x.empty else "–"
+        return (f"| {reg} | {int(n.iloc[0].events):,} | {_f(c.iloc[0].PR_AUC)} | {cell(n)} | {cell(v[0])} | "
+                f"{_f(v[1].iloc[0].PR_AUC) if not v[1].empty else '–'} | {_f(v[2].iloc[0].PR_AUC) if not v[2].empty else '–'} |")
+
+    for reg in sa.region.unique():
+        r = row(sa, reg)
+        if r:
+            md.append(r)
+    md += ["", "PR-AUC with 95% block-bootstrap intervals (cell × month blocks). Paired differences on identical rows:", "",
+           "| Test | Region | Comparison | Event windows | Difference in PR-AUC [95% CI] | Relative |", "|---|---|---|---|---|---|"]
+    for _, r in pr.iterrows():
+        base = r.get("PR_AUC_none")
+        rel = r["diff"] / base if (pd.notna(base) and base > 0) else float("nan")
+        md.append(f"| {r.test} | {r.region} | {r.comparison} | {int(r.events):,} | {r['diff']:+.4f} [{r.diff_lo:+.4f} to "
+                  f"{r.diff_hi:+.4f}] | {_pct(rel)} |")
+    sh = yr[yr.model == "sevenhills"].pivot_table(index="year", columns="fut", values="PR_AUC")
+    if {"gefs", "none"} <= set(sh.columns):
+        better = int((sh["gefs"] > sh["none"]).sum())
+        md += ["", f"GEFS (MOS) beat the no-forecast model in **{better} of {len(sh)}** test years:", "",
+               "| Year | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |", "|---|---|---|---|---|"]
+        for Y, r in sh.iterrows():
+            md.append(f"| {Y} | {_f(r.get('none'))} | {_f(r.get('gefs'))} | {_f(r.get('gefs_pp'))} | {_f(r.get('perfect'))} |")
+    md += ["", "### Test B: as issued, 24 Sep 2020 – 2023 (models trained 2009–2018)", "",
+           "Global catalogues thin out after 2018, so test-B negatives are less reliable and absolute scores are not comparable "
+           "with test A. The paired difference on identical rows is the quantity of interest.", "",
+           "| Region | Event windows | Climatology | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |",
+           "|---|---|---|---|---|---|---|"]
+    for reg in sb.region.unique():
+        r = row(sb, reg)
+        if r:
+            md.append(r)
+    md += ["", "### How good is the forecast rain itself?", "",
+           "GEFS window rain (4 UTC days) against observed CPC window rain on the test rows.", "",
+           "| Test | Region | Correlation | Correlation of log rain | Mean observed (mm) | Mean GEFS (mm) | Top-5% wet windows also top-5% in GEFS |",
+           "|---|---|---|---|---|---|---|"]
+    for _, r in fq.iterrows():
+        md.append(f"| {r.test} | {r.region} | {_f(r['corr'], 2)} | {_f(r.corr_log, 2)} | {_f(r.mean_obs, 1)} | {_f(r.mean_fc, 1)} | "
+                  f"{r.hit_rate_top5pct:.0%} |")
+    a, b = dec["test_a"], dec["test_b"]
+    verdict = ("**Decision: passed.** The daily world job now uses the GEFS model, with the antecedent-only model as an "
+               "automatic fallback when a GEFS run is missing." if dec["use_gefs"] else
+               "**Decision: not passed.** The daily world job stays antecedent-only. This negative result is reported as is.")
+    md += ["", f"Test A difference {a['diff']:+.4f} [{a['lo']:+.4f} to {a['hi']:+.4f}]; test B difference {b['diff']:+.4f} "
+           f"[{b['lo']:+.4f} to {b['hi']:+.4f}]. {verdict}"]
+    return md
+
+
 def write() -> str:
     sc = pd.read_csv(OUT / "scores.csv")
     loco = pd.read_csv(OUT / "leave_continent_out.csv")
@@ -82,12 +165,15 @@ def write() -> str:
     top = imp.groupby("feature")["gain"].mean().sort_values(ascending=False).head(10)
     md += ["", "## What the global model relies on (mean gain share across folds)", "", "| Feature | Gain share |", "|---|---|"]
     md += [f"| `{k}` | {v:.1%} |" for k, v in top.items()]
+    md += _gefs_section()
     if meta:
         md += ["", "## Latest global forecast", "",
-               f"Issued for {meta['issue_day']} with CPC rain to {meta['cpc_last_day']}. Model trained through "
-               f"{meta['trained_through']}. {meta.get('cells_at_warning', '–')} cells at Warning or above."]
+               f"Issued for {meta['issue_day']} with CPC rain to {meta['cpc_last_day']}. Rain forecast: "
+               f"{meta.get('rain_forecast', 'none')}. Model trained through {meta['trained_through']}. "
+               f"{meta.get('cells_at_warning', '–')} cells at Warning or above."]
     md += ["", "## Not yet included", "",
-           "- Global as-issued rain forecasts (GFS / ECMWF open data, GRIB ingestion). Nepal already has them.",
+           "- Ensemble spread: only the GEFS control run is used. The 30 operational members (5 in the reforecast) could "
+           "express rain-forecast uncertainty.",
            "- Soil moisture (SMAP / ERA5-Land) and a reprocessed satellite rainfall product (IMERG), which need a free Earthdata account.",
            "- Catalogues after 2023: real-time scoring needs new labels (national agencies, NASA, news-mining).", ""]
     out = config.ROOT / "docs" / "WORLD.md"

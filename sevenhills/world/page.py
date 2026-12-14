@@ -21,9 +21,19 @@ def _finding(d: dict) -> str:
 def render(d: dict) -> str:
     js = json.dumps(d, separators=(",", ":")).replace("</", "<\\/")
     m = d["meta"]
-    sub = (f"Next-3-day landslide chance from NOAA's global rain-gauge analysis (rain to {m['cpc_last_day']}), issued for "
+    rf = m.get("rain_forecast", "none")
+    with_fc = rf.startswith("GEFS")
+    fc_txt = (f" and NOAA's GEFS rain forecast ({rf[len('GEFS control run, '):] if with_fc else ''} run)" if with_fc else "")
+    sub = (f"Next-3-day landslide chance from NOAA's global rain-gauge analysis (rain to {m['cpc_last_day']}){fc_txt}, issued for "
            f"{m['issue_day']}. Skill is tested only where landslides are catalogued; elsewhere it is unknown, and the map says so.")
-    return (TEMPLATE.replace("%%FINDING%%", _finding(d)).replace("%%SUB%%", sub).replace("%%DATA%%", js))
+    if not with_fc and d.get("gefs_decision", {}).get("use_gefs"):
+        sub += " Today's GEFS run was unavailable, so this map uses the antecedent-rain model only."
+    limits = ("Not yet included: soil moisture, ensemble rain-forecast spread and catalogues after 2023. Places without "
+              "catalogued landslides have untested skill." if d.get("gefs_decision", {}).get("use_gefs") else
+              "Not yet included: a validated global rain forecast (the GEFS test is reported above), soil moisture, and "
+              "catalogues after 2023. Places without catalogued landslides have untested skill.")
+    return (TEMPLATE.replace("%%FINDING%%", _finding(d)).replace("%%SUB%%", sub).replace("%%LIMITS%%", limits)
+            .replace("%%DATA%%", js))
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -113,6 +123,7 @@ footer{font-size:14px;color:var(--mute)}
     <dl class="kv">
       <dt>Rain, last 7 days</dt><dd id="c-r7"></dd>
       <dt>Versus normal</dt><dd id="c-an"></dd>
+      <dt id="c-frl" hidden>Forecast rain, 4 days</dt><dd id="c-fr" hidden></dd>
     </dl>
     <h3 style="margin-top:.6em">Highest chance today</h3>
     <ol id="top"></ol>
@@ -131,8 +142,8 @@ footer{font-size:14px;color:var(--mute)}
 <div class="grid2">
   <div><h3>A continent the model never saw (ROC-AUC, 0.5 = chance)</h3><div id="loco"></div>
     <p class="note">Trained on the other continents up to 2015, tested on the held-out continent in 2016–2018. The transfer variant drops calendar features, because wet seasons fall in different months in different places. Grey: a seasonal baseline from the other continents. Skill transfers only partly, so local labels still matter.</p></div>
-  <div><h3>What observed future rain would add</h3><div id="ub"></div>
-    <p class="note">The same model given the actual rain of the next days, an upper bound on what a good rainfall forecast could add. In Nepal, real GFS forecasts recovered about half of this gap.</p></div>
+  <div><h3 id="ub-h">What observed future rain would add</h3><div id="ub"></div>
+    <p class="note" id="ub-note">The same model given the actual rain of the next days, an upper bound on what a good rainfall forecast could add. In Nepal, real GFS forecasts recovered about half of this gap.</p></div>
 </div>
 </div></section>
 
@@ -148,9 +159,11 @@ footer{font-size:14px;color:var(--mute)}
 <li>Rain: NOAA CPC global daily gauge analysis, 0.5°. Because its day ends at a country-dependent local hour, observed rain is used only up to two days before issue; the day before belongs to the forecast window.</li>
 <li>Labels: Unified Global Landslide Catalogue (UGLC, CC-BY-NC-4.0), dated records with rainfall or unrecorded triggers, location within 25 km; earthquake-triggered inventories removed.</li>
 <li>Model: LightGBM ensemble with rain-monotone constraints and hemisphere-adjusted season; negatives subsampled and re-weighted; calibrated on the last training year.</li>
-<li>Not yet included: real-time rain forecasts globally (Nepal has them), soil moisture, and catalogues after 2023. Places without catalogued landslides have untested skill.</li>
+<li id="gefs-li" hidden>Rain forecast: the control run of NOAA's GEFSv12 ensemble, issued at 00 UTC the day before, covering four UTC days. The model learned how far to trust it from GEFSv12 reforecasts (2009–2019), and was tested on years it never saw and on forecasts as NOAA issued them (2020–2023). The test design was fixed and committed before any result existed.</li>
+<li>%%LIMITS%%</li>
 <li>Gauge density sets the quality of the rain input: sparse gauges in high mountains and much of Africa smooth out storms.</li>
 </ul>
+<p class="note">Data: NOAA CPC Global Unified Gauge-Based Analysis of Daily Precipitation, provided by the NOAA PSL, Boulder, Colorado, USA, from their website at <a href="https://psl.noaa.gov">psl.noaa.gov</a>. Unified Global Landslide Catalogue (UGLC), CC-BY-NC-4.0 (<a href="https://zenodo.org/records/18643456">Zenodo 18643456</a>); non-commercial use only. NASA global landslide susceptibility map (Stanley &amp; Kirschbaum 2017). NOAA GEFSv12 forecasts via NOAA Open Data Dissemination on AWS. Natural Earth country outlines (public domain).</p>
 <footer>Seven Hills research prototype. Not an official warning service: follow national meteorological and disaster agencies.</footer>
 </div></section>
 
@@ -195,7 +208,8 @@ function panel(){if(sel<0)return;const lat=latOf(D.cell[sel]),lon=lonOf(D.cell[s
   const t=$("c-tag");t.textContent=D.lab[sel]?"Skill tested here":"Skill untested here: no catalogued landslides to check against";
   t.style.background=D.lab[sel]?"var(--pru)":"var(--land)";t.style.color=D.lab[sel]?"#fff":"var(--ink)";
   $("c-r7").textContent=D.r7[sel].toFixed(0)+" mm (to two days before issue)";
-  $("c-an").textContent=D.anom[sel]>0?(D.anom[sel]).toFixed(1)+"× the usual for this time of year":"–"}
+  $("c-an").textContent=D.anom[sel]>0?(D.anom[sel]).toFixed(1)+"× the usual for this time of year":"–";
+  if(D.fr){$("c-frl").hidden=false;$("c-fr").hidden=false;$("c-fr").textContent=D.fr[sel]==null?"–":D.fr[sel].toFixed(0)+" mm (GEFS, day before issue to day 3)"}}
 function views(){$("views").replaceChildren(...VIEWS.map(v=>{const b=document.createElement("button");b.textContent=v[0];b.setAttribute("aria-pressed",String(v===V));
   b.addEventListener("click",()=>{V=v;views();draw()});return b}))}
 $("tested").addEventListener("change",e=>{onlyTested=e.target.checked;draw()});
@@ -220,7 +234,18 @@ for(const reg of regs){const s=g(reg,"sevenhills","none"),c=g(reg,"climatology",
   rows.push({grp:`${reg==="All"?"All continents":reg} (${s.events.toLocaleString()} event windows)`});
   rows.push({lab:"Seven Hills",v:s.PR_AUC,lo:s.PR_AUC_lo,hi:s.PR_AUC_hi,cls:"sh"});rows.push({lab:"Climatology",v:c.PR_AUC,lo:c.PR_AUC_lo,hi:c.PR_AUC_hi});
   if(p){ub.push({grp:reg==="All"?"All continents":reg});ub.push({lab:"No rain forecast",v:s.PR_AUC,cls:"sh"});ub.push({lab:"Observed future rain",v:p.PR_AUC,cls:"lab"})}}
-bars($("bars"),rows);bars($("ub"),ub);
+bars($("bars"),rows);
+const GS=D.gefs_scores||[];
+if(GS.length){const gg=(reg,m,f)=>GS.find(r=>r.region===reg&&r.model===m&&r.fut===f);ub.length=0;
+  for(const reg of regs){const n=gg(reg,"sevenhills","none"),f=gg(reg,"sevenhills","gefs"),p=gg(reg,"sevenhills","perfect");if(!n||!f)continue;
+    ub.push({grp:`${reg==="All"?"All continents":reg} (${n.events.toLocaleString()} event windows)`});
+    ub.push({lab:"No rain forecast",v:n.PR_AUC,lo:n.PR_AUC_lo,hi:n.PR_AUC_hi,cls:"sh"});
+    ub.push({lab:"GEFS forecast",v:f.PR_AUC,lo:f.PR_AUC_lo,hi:f.PR_AUC_hi,cls:"lab"});
+    if(p)ub.push({lab:"Observed future rain",v:p.PR_AUC})}
+  $("ub-h").textContent="What a real rain forecast adds (PR-AUC, 2014–2019)";
+  $("ub-note").textContent="Same model and rows, trained on years before each test year. GEFS: NOAA's GEFSv12 control run issued the day before (reforecast archive). Grey: observed future rain, the upper bound no forecast can reach.";
+  $("gefs-li").hidden=!(D.gefs_decision&&D.gefs_decision.use_gefs)}
+bars($("ub"),ub);
 const L=D.label_counts||{};bars($("labs"),Object.entries(L).map(([k,v])=>({lab:k,v:v,txt:v.toLocaleString(),cls:"lab"})));
 const LC=D.leave_continent_out||[];const lr=[];for(const r of LC){lr.push({grp:`${r.continent} (${r.events} event windows)`});
   if(r.ROC_AUC_full==null){lr.push({lab:"Too few labels to test",v:0,txt:"–"});continue}
