@@ -115,9 +115,10 @@ def fetch_era5(batch: int = 4) -> pd.DataFrame | None:
 
 
 # ---------------------------------------------------------------- GFS as-issued forecasts
-# The previous-runs archive returns values only from 2024 on (earlier years come back as nulls),
-# so honest as-issued forecast evaluation is limited to the 2024 monsoon (+ the 2026 replay).
-GFS_PERIODS = [("2024-05-15", "2024-10-15"), ("2026-07-01", "2026-09-30")]
+# The previous-runs archive returns values only from 2024 on (earlier years come back as nulls), so
+# as-issued forecast evaluation covers the 2024 monsoon (validation) and the 2025 and 2026 monsoons
+# (the sealed 2025-2026 hold-out test, sevenhills/holdout.py).
+GFS_PERIODS = [("2024-05-15", "2024-10-15"), ("2025-05-15", "2025-10-15"), ("2026-05-15", "2026-10-15")]
 MAX_LEAD = 7
 
 
@@ -129,7 +130,14 @@ def fetch_gfs(batch: int = 4) -> pd.DataFrame | None:
     d = WX / "gfs"
     d.mkdir(exist_ok=True)
     pts = _points()
-    todo = [p for _, p in pts.iterrows() if not (d / f"{p.district}.parquet").exists()]
+
+    def covers(f) -> bool:  # a cached district counts only if it holds every period in GFS_PERIODS
+        if not f.exists():
+            return False
+        dates = set(pd.read_parquet(f, columns=["date"])["date"].dt.normalize())
+        return all(pd.Timestamp(a) in dates and pd.Timestamp(b) in dates for a, b in GFS_PERIODS)
+
+    todo = [p for _, p in pts.iterrows() if not covers(d / f"{p.district}.parquet")]
     hourly = ",".join(f"precipitation_previous_day{k}" for k in range(1, MAX_LEAD + 1))
     for i in range(0, len(todo), batch):
         chunk = todo[i:i + batch]
@@ -155,8 +163,8 @@ def fetch_gfs(batch: int = 4) -> pd.DataFrame | None:
             df.to_parquet(d / f"{name}.parquet")
         print(f"gfs: {len(list(d.glob('*.parquet')))}/{len(pts)} districts cached", flush=True)
         time.sleep(15)
-    files = sorted(d.glob("*.parquet"))
-    if len(files) < len(pts):
+    files = [d / f"{p.district}.parquet" for _, p in pts.iterrows()]
+    if not all(covers(f) for f in files):
         return None
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 

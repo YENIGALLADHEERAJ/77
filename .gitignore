@@ -15,3 +15,6 @@ outputs/validation/predictions.parquet
 outputs/replay/*.parquet
 outputs/forecast/latest.parquet
 outputs/world/*.parquet
+outputs/validation/holdout_predictions.parquet
+outputs/validation/era5_study_predictions.parquet
+outputs/world/gefs_predictions_*.parquet

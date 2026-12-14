@@ -1,7 +1,13 @@
 """Landslide labels from the BIPAD portal (NDRRMA, Government of Nepal).
 
-BIPAD records are *impact* landslides (reported by Nepal Police and local bodies). They carry a
-date and a district/municipality but no coordinates, so the forecast unit is the district-day.
+BIPAD records are *impact* landslides (reported by Nepal Police and local bodies), each with a date,
+ward, municipality and district. The forecast unit is the district-day.
+
+Dates. The labels come from the public BIPAD API (sevenhills/bipad_api.py), which gives each incident's
+Nepal local date. The 2016-2024 CSV export used until 14 Dec 2026 (config.BIPAD_CSV) is the same set of
+records, but its dates are one day early: local midnight (00:00+05:45) was converted to UTC (18:15 the
+previous day) and truncated. All 3,820 CSV incidents match an API record and 97% sit exactly one day
+early (outputs/validation/bipad_date_audit.json). The CSV is kept only for that audit.
 """
 from __future__ import annotations
 
@@ -39,8 +45,16 @@ def canonical_district(name: str) -> str:
     return str(name).strip().title()
 
 
-def load_incidents(path=config.BIPAD_CSV) -> pd.DataFrame:
-    df = pd.read_csv(path)
+def load_incidents(source: str = "api") -> pd.DataFrame:
+    """Landslide incidents with Nepal local dates (source="api"), or the original CSV export ("csv",
+    dates one day early; audit only)."""
+    if source == "api":
+        from .bipad_api import incidents
+        df = incidents().rename(columns={"municipality": "Municipality", "ward": "Ward", "title": "Title"})
+        df["province"], df["Source"] = None, "BIPAD API"
+        keep = ["date", "district", "province", "Municipality", "Ward", "deaths", "missing", "injured", "Title", "Source"]
+        return df[keep].sort_values("date").reset_index(drop=True)
+    df = pd.read_csv(config.BIPAD_CSV)
     df = df[df["Hazard"].str.lower() == "landslide"].copy()
     df["date"] = pd.to_datetime(df["Incident on"]).dt.normalize()
     df["district"] = df["District"].map(canonical_district)

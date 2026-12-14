@@ -34,12 +34,39 @@ MAX_GAP = 5
 
 
 # ------------------------------------------------------------------------------ frozen models
+MONSOON = set(config.MONSOON_MONTHS)
+
+
+def season_calibration(dates, y, p) -> list[float]:
+    """Season-aware Platt layer on top of the global one: y ~ logit p + monsoon + monsoon * logit p,
+    fitted on the calibration hold-out (the last training year) only."""
+    from sklearn.linear_model import LogisticRegression
+    z = np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
+    mo = pd.DatetimeIndex(dates).month.isin(MONSOON).astype(float)
+    X = np.column_stack([z, mo, z * mo])
+    lr = LogisticRegression(C=1e4, max_iter=2000).fit(X, y)
+    return [float(lr.intercept_[0]), *map(float, lr.coef_[0])]
+
+
+def apply_season(coefs, p, dates) -> np.ndarray:
+    """Season-aware layer on calibrated probabilities `p` (n, or n x bags)."""
+    c0, cz, cm, czm = coefs
+    p = np.asarray(p, dtype=float)
+    z = np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
+    mo = pd.DatetimeIndex(dates).month.isin(MONSOON).astype(float)
+    mo = mo[:, None] if p.ndim == 2 else mo
+    return 1 / (1 + np.exp(-(c0 + cz * z + cm * mo + czm * z * mo)))
+
+
 class FrozenEnsemble:
     def __init__(self, spec: dict):
         self.cols = spec["cols"]
         self.a_, self.b_ = spec["a"], spec["b"]
+        self.season_cal = spec.get("season_cal")
+        self.use_season_cal = bool(spec.get("use_season_cal", False))
         self.boosters = [lgb.Booster(model_str=s) for s in spec["boosters"]]
-        self.th = Thresholds(**spec["thresholds"])
+        th = spec["thresholds_season"] if (self.use_season_cal and spec.get("thresholds_season")) else spec["thresholds"]
+        self.th = Thresholds(**th)
         self.interval = tuple(spec["interval"])
 
     def _cal(self, p):
@@ -47,8 +74,11 @@ class FrozenEnsemble:
         z = np.log(p / (1 - p))
         return 1 / (1 + np.exp(-(self.a_ * z + self.b_)))
 
-    def predict_interval(self, df):
+    def predict_interval(self, df, season: bool | None = None):
+        """`season`: apply the season-aware calibration layer (default: as frozen in the spec)."""
         pb = np.column_stack([self._cal(b.predict(df[self.cols])) for b in self.boosters])
+        if (self.use_season_cal if season is None else season) and self.season_cal is not None:
+            pb = apply_season(self.season_cal, pb, df["date"].values)
         lo, hi = np.quantile(pb, self.interval, axis=1)
         return pb.mean(axis=1), lo, hi
 
@@ -70,8 +100,12 @@ def train_frozen(panel: pd.DataFrame, horizons=config.HORIZONS) -> None:
             cols = feature_columns(panel, h, fut == "gfs", config.PRODUCTS)
             tr = panel[panel[f"y_{h}"].notna()]
             m = SevenHillsEnsemble(cols).fit(tr, f"y_{h}")
-            _, yy, pp = m.calib_holdout_
+            keys, yy, pp = m.calib_holdout_
             spec = freeze(m, choose_thresholds(yy, pp), h=h, fut=fut, trained_through=str(tr["date"].max().date()))
+            # stored but inactive: adopted only by the pre-registered 2025-2026 hold-out rule (holdout.py)
+            spec["season_cal"], spec["use_season_cal"] = season_calibration(keys["date"].values, yy, pp), False
+            ps = apply_season(spec["season_cal"], pp, keys["date"].values)
+            spec["thresholds_season"] = choose_thresholds(yy, ps).__dict__
             (MODELS / f"sevenhills_h{h}_{fut}.json").write_text(json.dumps(spec))
             print(f"saved h={h} fut={fut} thresholds={spec['thresholds']}", flush=True)
 

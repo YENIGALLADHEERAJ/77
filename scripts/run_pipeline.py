@@ -7,6 +7,8 @@
     python scripts/run_pipeline.py robustness  # leakage demo + leave-one-province-out only
     python scripts/run_pipeline.py report      # write docs/VALIDATION.md from the outputs
     python scripts/run_pipeline.py era5        # pre-specified ERA5-vs-POWER comparison (research only)
+    python scripts/run_pipeline.py freeze      # train the operational models on 2016-2024 (outputs/models)
+    python scripts/run_pipeline.py holdout     # sealed 2025-2026 test of the frozen models (sevenhills/holdout.py)
 """
 from __future__ import annotations
 
@@ -84,6 +86,17 @@ def stage_replay():
 def stage_era5():
     from sevenhills.era5_study import run
     run()
+
+
+def stage_freeze():
+    from sevenhills.operational import train_frozen
+    train_frozen(pd.read_parquet(PANEL))
+
+
+def stage_holdout():
+    from sevenhills.holdout import adopt, run
+    run()
+    adopt()
 
 
 def stage_dashboard():

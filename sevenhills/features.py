@@ -96,7 +96,10 @@ def gfs_future_rain(gfs: pd.DataFrame, horizons=config.HORIZONS) -> pd.DataFrame
     return df
 
 
-def labels_panel(dates: pd.DatetimeIndex, districts: list[str], horizons=config.HORIZONS) -> pd.DataFrame:
+def labels_panel(dates: pd.DatetimeIndex, districts: list[str], horizons=config.HORIZONS,
+                 label_end=config.PANEL_END) -> pd.DataFrame:
+    """District-day labels. Windows ending after `label_end` are NaN; the panel stops at PANEL_END so that
+    2025-2026 stay sealed for the hold-out test (holdout.py passes a later end explicitly)."""
     ev = daily_district_events(load_incidents())
     idx = pd.MultiIndex.from_product([districts, dates], names=["district", "date"])
     base = ev.set_index(["district", "date"]).reindex(idx)
@@ -104,7 +107,7 @@ def labels_panel(dates: pd.DatetimeIndex, districts: list[str], horizons=config.
     base["fatal_day"] = base["fatal"].fillna(False).astype(float)
     base["deaths"] = base["deaths"].fillna(0)
     out = base[["event", "fatal_day", "deaths"]].reset_index()
-    label_end = pd.Timestamp(config.PANEL_END)
+    label_end = pd.Timestamp(label_end)
     res = []
     for name, g in out.groupby("district", sort=False):
         g = g.set_index("date").sort_index()
