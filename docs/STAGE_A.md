@@ -33,7 +33,7 @@ method but **India's label record**, which section 4 shows is thin after 2018.
 |---|---|---|---|
 | **NASA LHASA 2.x** | Machine-learning probability of landslide occurrence on a ~1 km grid, daily, global | [V] repo `nasa/lhasa`; Stanley et al. 2021 (Frontiers in Earth Science, doi:10.3389/feart.2021.640043): version 2 was twice as likely as version 1 to predict historical landslides at the same global false-positive rate | [V] Same paper: v2 "failed to predict a probability greater than 0.12 for the majority of landslides" in several inventories (GLC, LRC, USLI, Australia, Burundi, Rio de Janeiro), and accuracy diverged strongly between inventories. Direct evidence that one global model does not transfer evenly |
 | **Doerksen et al. 2026**, npj Natural Hazards, doi:10.1038/s44304-026-00282-9 | District-wise landslide impact forecast over a 14-day window for Nepal, from topography, antecedent rainfall and sub-seasonal rainfall forecasts; satellite embeddings via a tool called LandslideNet | [V] abstract read: trained on 2016–2022 impact records, shown on the 2023 and 2024 monsoons with F1 of 0.7 or more. Full text was a PDF I could not extract, so methods, split design and calibration are **not read** | Closest prior work. Single country, one 14-day horizon; the abstract mentions no cross-region transfer and no calibration. Not a claim about the full paper |
-| **GSI Regional Landslide Forecasting System, Darjeeling–Kalimpong** | Rainfall-threshold model combined with expert review | [V] Scientific Reports 2026 (s41598-026-72605-9; code at zenodo.org/records/21848646): "first systematic evaluation of an Indian regional landslide early warning system", 2020–2023 monsoons, using the EDuMaP framework | Reported skill is for the hybrid system, not the model alone [V from the paper's own caveat]. Input data is available only on request. A concrete India comparison target and possible partner route |
+| **GSI Regional Landslide Forecasting System, Darjeeling–Kalimpong** | Rainfall-threshold model combined with expert review, daily bulletins | [V] full text read, Scientific Reports 2026 (s41598-026-72605-9; code zenodo.org/records/21848646). 2,316 block-days over 373 monsoon days in 11 units, 521 landslides; 361 correct predictions, 1,862 true negatives, 19 missed alerts, 74 false alerts (EDuMaP framework) | Errors were mostly over-warning. Skill is for the hybrid system, not the model alone. Rainfall inputs (NCUM forecasts) were not independently verified. No study of how stakeholders act on the bulletins. Data only on request. A concrete India comparison target and partner route, and a source of post-2018 Indian events |
 | **GSI + BGS LANDSLIP** | Regional early warning from terrain-specific rainfall thresholds; daily bulletins since the 2020 monsoon in Darjeeling and the Nilgiris | [V] PIB release 1777174 (2 Dec 2021). Plan to be operational in 10 states from 2025 is a 2021 plan; current status [U] | Rainfall-threshold, region-by-region calibration; no published cross-region transfer found |
 | **Google Flood Hub** | ML river forecasts up to 7 days, over 80 countries (blog) or 150+ (product page); covers India and Bangladesh | [V] Google Research pages; Nature paper "Global prediction of extreme floods in ungauged watersheds" (PMC10954541) | Floods only. It is the model for how to transfer to ungauged regions |
 | **GloFAS** (Copernicus / ECMWF) | Global flood forecasting, ~5 km grid | [V] PMC10954541 | Floods only |
@@ -83,9 +83,11 @@ daily forecasting, plus the Doerksen abstract) I again found no paper testing tr
 rainfall-triggered, calibrated forecasting* to an unseen country. Two things point the same way: LHASA v2
 reports uneven accuracy across inventories [V], and Doerksen 2026 is single-country by its abstract [V].
 That is two web passes, not a systematic review, so the novelty claim still waits on item 1 of section 9.
-New papers seen but not read, to check for overlap: arXiv 2605.17419 (rainfall-motion-aware contrastive
-learning, forecast displacement), Nature Communications 2023 s41467-023-38135-y (deep learning forecast of
-rainfall-induced shallow landslides), Springer s10064-026-05231-4 (CNN-LSTM daily probabilities at 15 m). A 2026 Scientific
+Overlap check, abstracts read [V]: arXiv 2605.17419 (Ozeki et al., May 2026) makes models robust to rainfall-forecast
+displacement, tested on two years across 19 regions of Japan, with no cross-country transfer; Nature Communications
+2023 s41467-023-38135-y (Italy, 20 years) is a single-country deep-learning forecast. Neither tests transfer to an
+unseen country. Still unread: Springer s10064-026-05231-4 (CNN-LSTM daily probabilities at 15 m) and the
+Doerksen full text. A 2026 Scientific
 Reports snippet also supports a method point: random cross-validation gives biased assessment in regional
 landslide prediction [V snippet], which agrees with this repo's leakage rules.
 
@@ -137,7 +139,8 @@ Revisit in Stage E if the transfer method generalises, using Google's ungauged-b
 
 **Top risks.**
 
-1. **India labels end in 2018** (section 4): a credible India validation needs a new recent source.
+1. **India labels end in 2018** (section 4): a credible India validation needs a new recent source. GSI's
+   2020–2023 Darjeeling record (521 landslides) exists but is available only on request.
 2. **Licences:** UGLC and IMD are non-commercial. That is fine for research and GSoC-style open source, but it
    blocks a commercial product built on the trained weights [A: confirm each licence's wording].
 3. **Novelty:** unconfirmed until the systematic search and a full read of Doerksen 2026.
@@ -148,7 +151,7 @@ Revisit in Stage E if the transfer method generalises, using Google's ungauged-b
 
 1. Systematic search for transfer in dynamic landslide forecasting (Scopus/Web of Science, arXiv, EarthArXiv).
    Partly done: Doerksen 2026 abstract and the LHASA v2 paper's results text are read. Still to do: Doerksen
-   full text (needs the PDF), the three unread papers named in section 5, and the GSI Darjeeling evaluation.
+   full text (needs the PDF) and Springer s10064-026-05231-4. The GSI Darjeeling evaluation is now read in full.
 2. Confirm Hugging Face weights licences for Prithvi and any model we would ship.
 3. Indian label sources after 2018: state disaster authority records, GSI bulletins, NDEM, news mining. Check
    download terms for the NRSC atlas and BHUKOSH.
