@@ -1,16 +1,16 @@
 {
-  "issue_day": "2026-12-14",
-  "cpc_last_day": "2026-12-12",
+  "issue_day": "2026-12-15",
+  "cpc_last_day": "2026-12-13",
   "cells": 25693,
   "trained_through": "2018-12-01",
   "horizon_days": 3,
   "thresholds": {
-    "watch": 0.004252929867915366,
-    "warning": 0.12201377399601102,
-    "emergency": 0.4057484657655393
+    "watch": 0.004779724529085881,
+    "warning": 0.14076817072518805,
+    "emergency": 0.5357217463716647
   },
-  "rain_forecast": "none: GEFS model not validated",
-  "cells_at_warning": 8,
+  "rain_forecast": "GEFS control run, 00 UTC 2026-12-14",
+  "cells_at_warning": 5,
   "cells_no_data": 78,
-  "generated_utc": "2026-12-14T10:29+00:00"
+  "generated_utc": "2026-12-15T05:37+00:00"
 }

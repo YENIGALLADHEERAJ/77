@@ -70,12 +70,111 @@ On an unseen continent both variants beat the seasonal baseline everywhere, but 
 | `clim_30` | 4.6% |
 | `sus_mean` | 4.2% |
 
+## Real rain forecasts: a pre-registered test with GEFSv12
+
+The design below was committed to git before any result was computed (`sevenhills/world/forecast_skill.py`).
+
+- **Forecast:** NOAA GEFSv12 control run of 00 UTC on the day before issue (available about 18 hours before the issue day starts), UTC days t−1 to t+2, area-averaged onto each 0.5° cell. Training and test A use the GEFSv12 **reforecast** (2000–2019, the same model NOAA has run operationally since September 2020). Test B uses the operational runs **as NOAA issued them**.
+- **Variants:** *none* (the published model); *GEFS (MOS)*, trained and tested on GEFS values, the pre-registered primary; *GEFS (perfect prog)*, the observed-rain model fed GEFS values, as in the Nepal layer; *perfect*, observed future rain, an unreachable upper bound. Same rows, labels, other features and hyper-parameters.
+- **Decision rule:** the daily job switches to the GEFS model only if the 95% interval of the test-A PR-AUC difference (GEFS − none) lies above zero and test B's interval does not lie below zero.
+
+### Test A: forward-chaining 2014–2019 (reforecast)
+
+| Region | Event windows | Climatology | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |
+|---|---|---|---|---|---|---|
+| All | 18,690 | 0.095 | 0.124 [0.106–0.144] | 0.146 [0.130–0.166] | 0.135 | 0.149 |
+| Africa | 221 | 0.006 | 0.006 [0.004–0.010] | 0.007 [0.005–0.010] | 0.008 | 0.007 |
+| Asia | 3,888 | 0.019 | 0.028 [0.024–0.033] | 0.037 [0.030–0.046] | 0.035 | 0.048 |
+| Europe | 4,533 | 0.042 | 0.076 [0.064–0.094] | 0.135 [0.114–0.158] | 0.125 | 0.136 |
+| North America | 9,508 | 0.157 | 0.192 [0.165–0.213] | 0.206 [0.178–0.226] | 0.195 | 0.206 |
+| Oceania | 174 | 0.002 | 0.003 [0.002–0.005] | 0.008 [0.005–0.013] | 0.008 | 0.018 |
+| South America | 366 | 0.008 | 0.007 [0.005–0.011] | 0.006 [0.004–0.008] | 0.006 | 0.007 |
+
+PR-AUC with 95% block-bootstrap intervals (cell × month blocks). Paired differences on identical rows:
+
+| Test | Region | Comparison | Event windows | Difference in PR-AUC [95% CI] | Relative |
+|---|---|---|---|---|---|
+| A | All | gefs - none | 18,690 | +0.0218 [+0.0179 to +0.0271] | +17.6% |
+| A | Africa | gefs - none | 221 | +0.0006 [-0.0007 to +0.0019] | +9.7% |
+| A | Asia | gefs - none | 3,888 | +0.0088 [+0.0056 to +0.0138] | +31.9% |
+| A | Europe | gefs - none | 4,533 | +0.0591 [+0.0451 to +0.0723] | +77.9% |
+| A | North America | gefs - none | 9,508 | +0.0136 [+0.0083 to +0.0181] | +7.1% |
+| A | Oceania | gefs - none | 174 | +0.0053 [+0.0022 to +0.0096] | +207.8% |
+| A | South America | gefs - none | 366 | -0.0016 [-0.0057 to -0.0002] | -22.6% |
+| A | All | gefs_pp - none | 18,690 | +0.0109 [+0.0059 to +0.0168] | +8.8% |
+| A | Africa | gefs_pp - none | 221 | +0.0017 [+0.0002 to +0.0032] | +26.2% |
+| A | Asia | gefs_pp - none | 3,888 | +0.0073 [+0.0038 to +0.0120] | +26.3% |
+| A | Europe | gefs_pp - none | 4,533 | +0.0494 [+0.0363 to +0.0615] | +65.0% |
+| A | North America | gefs_pp - none | 9,508 | +0.0024 [-0.0020 to +0.0093] | +1.2% |
+| A | Oceania | gefs_pp - none | 174 | +0.0050 [+0.0020 to +0.0093] | +195.8% |
+| A | South America | gefs_pp - none | 366 | -0.0016 [-0.0058 to -0.0002] | -22.1% |
+| A | All | gefs - gefs_pp | 18,690 | +0.0109 [+0.0082 to +0.0136] | +8.1% |
+| A | Africa | gefs - gefs_pp | 221 | -0.0011 [-0.0018 to -0.0003] | -13.1% |
+| A | Asia | gefs - gefs_pp | 3,888 | +0.0015 [-0.0015 to +0.0036] | +4.4% |
+| A | Europe | gefs - gefs_pp | 4,533 | +0.0098 [+0.0049 to +0.0142] | +7.8% |
+| A | North America | gefs - gefs_pp | 9,508 | +0.0113 [+0.0064 to +0.0144] | +5.8% |
+| A | Oceania | gefs - gefs_pp | 174 | +0.0003 [-0.0006 to +0.0018] | +4.1% |
+| A | South America | gefs - gefs_pp | 366 | -0.0000 [-0.0004 to +0.0004] | -0.6% |
+| B | All | gefs - none | 1,305 | +0.0154 [+0.0062 to +0.0228] | +39.9% |
+| B | Europe | gefs - none | 597 | +0.0599 [+0.0329 to +0.0898] | +112.5% |
+| B | North America | gefs - none | 573 | +0.0069 [-0.0093 to +0.0181] | +12.8% |
+| B | South America | gefs - none | 132 | +0.0009 [-0.0017 to +0.0021] | +14.4% |
+| B | All | gefs_pp - none | 1,305 | +0.0212 [+0.0093 to +0.0312] | +54.7% |
+| B | Europe | gefs_pp - none | 597 | +0.0691 [+0.0332 to +0.1116] | +130.0% |
+| B | North America | gefs_pp - none | 573 | +0.0054 [-0.0110 to +0.0164] | +10.0% |
+| B | South America | gefs_pp - none | 132 | +0.0015 [-0.0000 to +0.0035] | +25.9% |
+
+GEFS (MOS) beat the no-forecast model in **6 of 6** test years:
+
+| Year | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |
+|---|---|---|---|---|
+| 2014 | 0.137 | 0.182 | 0.176 | 0.175 |
+| 2015 | 0.150 | 0.185 | 0.174 | 0.195 |
+| 2016 | 0.091 | 0.100 | 0.091 | 0.104 |
+| 2017 | 0.100 | 0.112 | 0.111 | 0.116 |
+| 2018 | 0.130 | 0.156 | 0.146 | 0.164 |
+| 2019 | 0.206 | 0.227 | 0.219 | 0.238 |
+
+### Test B: as issued, 24 Sep 2020 – 2023 (models trained 2009–2018)
+
+Global catalogues thin out after 2018, so test-B negatives are less reliable and absolute scores are not comparable with test A. The paired difference on identical rows is the quantity of interest.
+
+| Region | Event windows | Climatology | No forecast | GEFS (MOS) | GEFS (perfect prog) | Observed future rain |
+|---|---|---|---|---|---|---|
+| All | 1,305 | 0.032 | 0.039 [0.024–0.060] | 0.054 [0.038–0.073] | 0.060 | 0.062 |
+| Europe | 597 | 0.027 | 0.053 [0.039–0.073] | 0.113 [0.086–0.144] | 0.122 | 0.152 |
+| North America | 573 | 0.049 | 0.054 [0.037–0.093] | 0.061 [0.043–0.090] | 0.059 | 0.060 |
+| South America | 132 | 0.004 | 0.006 [0.003–0.011] | 0.007 [0.004–0.011] | 0.007 | 0.005 |
+
+### How good is the forecast rain itself?
+
+GEFS window rain (4 UTC days) against observed CPC window rain on the test rows.
+
+| Test | Region | Correlation | Correlation of log rain | Mean observed (mm) | Mean GEFS (mm) | Top-5% wet windows also top-5% in GEFS |
+|---|---|---|---|---|---|---|
+| A | All | 0.65 | 0.78 | 13.9 | 19.1 | 41% |
+| A | Africa | 0.54 | 0.70 | 10.7 | 17.5 | 30% |
+| A | Asia | 0.64 | 0.79 | 18.4 | 23.6 | 39% |
+| A | Europe | 0.71 | 0.80 | 9.5 | 12.8 | 45% |
+| A | North America | 0.74 | 0.81 | 11.5 | 14.4 | 51% |
+| A | Oceania | 0.58 | 0.71 | 13.7 | 20.4 | 33% |
+| A | South America | 0.54 | 0.68 | 13.8 | 34.6 | 25% |
+| B | All | 0.65 | 0.78 | 13.0 | 17.6 | 39% |
+| B | Africa | 0.51 | 0.72 | 10.8 | 14.9 | 23% |
+| B | Asia | 0.67 | 0.84 | 19.6 | 21.7 | 39% |
+| B | Europe | 0.72 | 0.83 | 9.8 | 12.1 | 43% |
+| B | North America | 0.76 | 0.82 | 12.0 | 14.5 | 54% |
+| B | Oceania | 0.53 | 0.65 | 15.9 | 22.3 | 29% |
+| B | South America | 0.42 | 0.51 | 14.5 | 41.8 | 19% |
+
+Test A difference +0.0218 [+0.0179 to +0.0271]; test B difference +0.0154 [+0.0062 to +0.0228]. **Decision: passed.** The daily world job now uses the GEFS model, with the antecedent-only model as an automatic fallback when a GEFS run is missing.
+
 ## Latest global forecast
 
-Issued for 2026-12-14 with CPC rain to 2026-12-12. Model trained through 2018-12-01. 8 cells at Warning or above.
+Issued for 2026-12-15 with CPC rain to 2026-12-13. Rain forecast: GEFS control run, 00 UTC 2026-12-14. Model trained through 2018-12-01. 5 cells at Warning or above.
 
 ## Not yet included
 
-- Global as-issued rain forecasts (GFS / ECMWF open data, GRIB ingestion). Nepal already has them.
+- Ensemble spread: only the GEFS control run is used. The 30 operational members (5 in the reforecast) could express rain-forecast uncertainty.
 - Soil moisture (SMAP / ERA5-Land) and a reprocessed satellite rainfall product (IMERG), which need a free Earthdata account.
 - Catalogues after 2023: real-time scoring needs new labels (national agencies, NASA, news-mining).

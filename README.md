@@ -6,8 +6,8 @@ Seven Hills forecasts the chance of landslides in the next days for every landsl
 Earth, and says where that forecast has been tested and where it has not. It has two layers:
 
 - **World layer** (`sevenhills/world/`): 25,693 landslide-prone 0.5° cells on all continents. Daily
-  NOAA CPC gauge rainfall, the Unified Global Landslide Catalogue for labels, and skill reported per
-  continent. Cells without catalogued landslides are marked *untested*.
+  NOAA CPC gauge rainfall, NOAA's GEFS rain forecast, the Unified Global Landslide Catalogue for labels, and
+  skill reported per continent. Cells without catalogued landslides are marked *untested*.
 - **Regional layers** where better labels exist. **Nepal** (`sevenhills/`, BIPAD records, 77 districts)
   is the first: forecasts for the next 1, 3 or 7 days, as-issued GFS rain forecasts, Watch / Warning /
   Emergency alerts in CAP format, a daily operational job, and replays of the September 2024 and August 2026 disasters.
@@ -23,6 +23,8 @@ model can see.
 | Test | Result | Details |
 |---|---|---|
 | World, 2014–2021, next 3 days, no rain forecast | PR-AUC **0.124** [0.103–0.137] vs climatology 0.096; better on 5 of 6 continents and in all 8 test years | `docs/WORLD.md` |
+| World, 2014–2019, next 3 days, **with GEFS rain forecast** (pre-registered) | PR-AUC **0.146** vs 0.124 without it, difference +0.022 [+0.018 to +0.027]; climatology 0.095. Slightly worse in South America | `docs/WORLD.md` |
+| World, Sept 2020–2023, GEFS as NOAA issued it | PR-AUC 0.054 vs 0.039 without it, difference +0.015 [+0.006 to +0.023]; sparse labels, so compare only the difference | `docs/WORLD.md` |
 | World, unseen continent (2016–2018) | ROC-AUC 0.61–0.78 (transfer variant), above a seasonal baseline everywhere but below in-region skill | `docs/WORLD.md` |
 | **Nepal, sealed 2025–2026 hold-out**, monsoon, as-issued GFS, next 3 days | PR-AUC **0.347** [0.319–0.380] vs climatology 0.296; Brier skill +11% | `docs/VALIDATION.md` |
 | Nepal, sealed 2025–2026 hold-out, all days, no rain forecast, next 3 days | PR-AUC 0.311 [0.274–0.346] vs climatology 0.271; Brier skill +9% | `docs/VALIDATION.md` |
@@ -32,7 +34,7 @@ model can see.
 | Leakage demo (Nepal 2024, same rows) | Random split claims PR-AUC 0.50; honest time-forward 0.39 | `docs/VALIDATION.md` |
 | Langtang, 26 Aug 2026 | Out of scope: rock-ice avalanche without rain; precursor track required | `docs/RESEARCH.md` |
 
-Skill above climatology is real but modest. On the hold-out, adding the GFS forecast to the 3-day model was not
+Skill above climatology is real but modest. The daily world job now uses the GEFS forecast. In Nepal, on the hold-out, adding the GFS forecast to the 3-day model was not
 shown to help (PR-AUC +0.008, 95% interval −0.007 to +0.022), although observed future rain would (+0.025 over GFS).
 
 Nepal results were re-run on 14–15 December 2026 after finding that the first label file dated every BIPAD incident
