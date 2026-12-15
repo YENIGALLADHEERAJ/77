@@ -20,21 +20,24 @@ model can see.
 
 ## Results so far (all on years the models never saw)
 
-> **Nepal numbers are being re-run (14 December 2026).** The original label file dated every BIPAD incident one day
-> early (`outputs/validation/bipad_date_audit.json`). The labels are fixed in the code; the Nepal rows below and
-> `docs/VALIDATION.md` still show the old results. The World rows are not affected.
-
 | Test | Result | Details |
 |---|---|---|
 | World, 2014–2021, next 3 days, no rain forecast | PR-AUC **0.124** [0.103–0.137] vs climatology 0.096; better on 5 of 6 continents and in all 8 test years | `docs/WORLD.md` |
 | World, unseen continent (2016–2018) | ROC-AUC 0.61–0.78 (transfer variant), above a seasonal baseline everywhere but below in-region skill | `docs/WORLD.md` |
-| Nepal, 2024 monsoon, as-issued GFS, next 3 days | PR-AUC **0.335** vs climatology 0.277; Brier skill +11% | `docs/VALIDATION.md` |
-| Nepal, 24–28 Sept 2024 replay (trained to 2023) | Warnings covered 67% of district windows with reported landslides, mean lead 1.3 days | `docs/VALIDATION.md` |
-| Leakage demo (Nepal 2024, same rows) | Random split claims PR-AUC 0.51; honest time-forward 0.37 | `docs/VALIDATION.md` |
+| **Nepal, sealed 2025–2026 hold-out**, monsoon, as-issued GFS, next 3 days | PR-AUC **0.347** [0.319–0.380] vs climatology 0.296; Brier skill +11% | `docs/VALIDATION.md` |
+| Nepal, sealed 2025–2026 hold-out, all days, no rain forecast, next 3 days | PR-AUC 0.311 [0.274–0.346] vs climatology 0.271; Brier skill +9% | `docs/VALIDATION.md` |
+| Nepal, Warnings in the 2025 and 2026 monsoons (GFS, next 3 days) | Caught 65% and 58% of landslide windows; 79% and 53% of Warning district-days had no reported landslide | `docs/VALIDATION.md` |
+| Nepal, 2024 monsoon, as-issued GFS, next 3 days | PR-AUC 0.356 vs climatology 0.273; Brier skill +13% | `docs/VALIDATION.md` |
+| Nepal, 24–28 Sept 2024 replay (trained to 2023) | Warnings covered 82% of district windows with reported landslides | `docs/VALIDATION.md` |
+| Leakage demo (Nepal 2024, same rows) | Random split claims PR-AUC 0.50; honest time-forward 0.39 | `docs/VALIDATION.md` |
 | Langtang, 26 Aug 2026 | Out of scope: rock-ice avalanche without rain; precursor track required | `docs/RESEARCH.md` |
 
-Skill above climatology is real but modest without a rain forecast. The largest gains come from
-better rainfall forecasts, so global forecast ingestion is the next step.
+Skill above climatology is real but modest. On the hold-out, adding the GFS forecast to the 3-day model was not
+shown to help (PR-AUC +0.008, 95% interval −0.007 to +0.022), although observed future rain would (+0.025 over GFS).
+
+Nepal results were re-run on 14–15 December 2026 after finding that the first label file dated every BIPAD incident
+one day early (`outputs/validation/bipad_date_audit.json`). No model in this repository is pretrained: every
+LightGBM and logistic model is trained here from the data listed below.
 
 ## Detection vs forecasting
 

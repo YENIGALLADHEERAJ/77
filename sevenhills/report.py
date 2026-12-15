@@ -280,9 +280,17 @@ def write():
         fix = ("A season-aware layer was tested on the sealed 2025–2026 hold-out (see above) and "
                + ("adopted." if json.loads(hd.read_text())["season_calibration"]["adopt"] else "did not pass, so the limitation stands.")
                if hd.exists() else "Season-aware calibration is the planned fix, testable only on 2025–2026.")
+        later = ""
+        hc = VAL / "holdout_calibration.csv"
+        if hc.exists():
+            c = pd.read_csv(hc)
+            c = c[(c["h"] == 3) & (~c["season_cal"])].set_index("season")["ratio_p_to_observed"]
+            later = (f" On the 2025–2026 hold-out the mean probability was {c['dry']:.2f} times the observed rate in the dry season "
+                     f"and {c['monsoon']:.2f} times in the monsoon, so the size and direction of the bias change between years.")
         md += ["", "**Known limitation.** The Platt recalibration is one global adjustment, fitted on the last training year. "
-               "Reported landslides keep rising, so it is pulled up by the monsoon, and dry-season probabilities come out above the "
-               "observed rate. Alerts are unaffected in the dry season (values sit far below Watch). " + fix]
+               "Reported landslides keep rising, so it is pulled up by the monsoon, and in the development years above dry-season "
+               "probabilities come out above the observed rate." + later +
+               " Dry-season values sit far below Watch. " + fix]
     top = imp[imp["h"] == 3].groupby("feature")["gain"].mean().sort_values(ascending=False).head(12)
     md += ["", "## What the model relies on (next 3 days, mean gain share across folds)", "",
            "| Feature | Gain share |", "|---|---|"] + [f"| `{k}` | {v:.1%} |" for k, v in top.items()]

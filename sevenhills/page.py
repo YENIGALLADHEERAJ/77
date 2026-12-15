@@ -246,12 +246,12 @@ footer{font-size:14px;color:var(--mute)}
 <li>Labels are reported impacts (police and local reports). They undercount remote landslides and grow over time: 2024 has twice the records of 2022.</li>
 <li>District scale only. BIPAD records carry no coordinates, so slope-scale or ward-scale timing is not claimed.</li>
 <li>Rainfall comes from MERRA-2 (0.5°), which smooths mountain storms. %%ERA5%%</li>
-<li>The as-issued forecast test covers only the 2024 monsoon. Seven test years in all, so year-to-year variation is large.</li>
+<li>As-issued forecasts are tested on three monsoons only (2024 in development, 2025 and 2026 sealed). Year-to-year variation is large.</li>
 <li>Design choices were frozen after looking at two test years (2022 and 2024) during development. The only decision that look informed was leaving out a district-history feature.</li>
 <li>Glacier, rock-avalanche, earthquake and dam-break hazards are outside the rainfall model (see above).</li>
 </ul>
 <h3>Data</h3>
-<p class="note">BIPAD portal (NDRRMA, Government of Nepal), via the MIT-licensed <a href="https://github.com/kelsdoerksen/landslide-forecast-nepal">landslide-forecast-nepal</a> repository. NASA POWER (MERRA-2): the data was obtained from NASA Langley Research Center's POWER project, funded through the NASA Earth Science Division. GFS forecasts: weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC-BY 4.0), previous-runs API. BGS METEOR susceptibility map, ODbL (<a href="https://zenodo.org/records/18891753">Zenodo 18891753</a>). Copernicus GLO-90 DEM. OCHA COD district boundaries.</p>
+<p class="note">BIPAD portal (NDRRMA, Government of Nepal), public API. NASA POWER (MERRA-2): the data was obtained from NASA Langley Research Center's POWER project, funded through the NASA Earth Science Division. GFS forecasts: weather data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC-BY 4.0), previous-runs API. BGS METEOR susceptibility map, ODbL (<a href="https://zenodo.org/records/18891753">Zenodo 18891753</a>). Copernicus GLO-90 DEM. OCHA COD district boundaries.</p>
 <footer>Seven Hills research prototype, December 2026. Not an official warning service.</footer>
 </div></section>
 

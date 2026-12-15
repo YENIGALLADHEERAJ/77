@@ -5,7 +5,7 @@
 ## Protocol
 
 - Forward-chaining test years 2019, 2020, 2021, 2022, 2023, 2024: each year is forecast by models trained only on earlier years. Training rows within 30 days of the test start are purged.
-- Unit: district × issue day. Target: ≥1 BIPAD landslide incident in the district during the next H days (H = 1, 3, 7).
+- Unit: district × issue day. Target: ≥1 BIPAD landslide incident in the district during the next H days (H = 1, 3, 7). Incident dates are Nepal local dates from the BIPAD API (see *Label dates* below).
 - Observed inputs end the day before issue (enforced and unit-tested in `tests/test_leakage.py`).
 - The rain-forecast model is trained with observed future rain (perfect prog). It is scored (a) with GFS forecasts as issued (2024 monsoon only; the archive starts in 2024) and (b) with observed future rain, an **upper bound that is not forecast skill**.
 - 95% confidence intervals: block bootstrap over district-months (200 resamples).
@@ -14,13 +14,98 @@
 
 ## Key findings (generated from the tables below)
 
-- **Next 1 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.083 vs climatology 0.069 (+20%; intervals overlap, so the gain is not established). Brier skill vs climatology 0.008 [0.002–0.015]. With observed future rain (upper bound) PR-AUC rises to 0.106, which shows what a better rain forecast is worth.
-- **Next 3 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.189 vs climatology 0.170 (+11%; intervals overlap, so the gain is not established). Brier skill vs climatology 0.013 [0.002–0.025]. With observed future rain (upper bound) PR-AUC rises to 0.239, which shows what a better rain forecast is worth.
-- **Next 7 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.328 vs climatology 0.315 (+4%; intervals overlap, so the gain is not established). Brier skill vs climatology 0.018 [0.003–0.034]. With observed future rain (upper bound) PR-AUC rises to 0.386, which shows what a better rain forecast is worth.
-- **The classic rainfall-threshold baseline is weaker than climatology** at district scale (next 3 days PR-AUC 0.124 vs 0.170): one regional rain threshold ignores where and when landslides are usually reported.
-- **As-issued GFS, 2024 monsoon, next 1 day(s)** (same rows for all three): climatology 0.119, Seven Hills without forecast 0.143, with GFS 0.157 [0.128–0.185]. One season only: indicative.
-- **As-issued GFS, 2024 monsoon, next 3 day(s)** (same rows for all three): climatology 0.277, Seven Hills without forecast 0.309, with GFS 0.335 [0.292–0.379]. One season only: indicative.
-- **Alert trade-off (next 3 days, no forecast, monsoon):** the Warning level catches 60% of landslide windows, but 83% of Warnings are not followed by a reported landslide, and 31% of monsoon district-days are at Warning. 61% of windows with deaths or missing people were under a Warning. Some false alarms are unreported landslides: BIPAD records impacts, not every slope failure.
+- **Next 1 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.103 vs climatology 0.069 (+48%; intervals do not overlap). Brier skill vs climatology 0.020 [0.013–0.029]. With observed future rain (upper bound) PR-AUC rises to 0.126, which shows what a better rain forecast is worth.
+- **Next 3 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.204 vs climatology 0.170 (+20%; intervals overlap, so the gain is not established). Brier skill vs climatology 0.025 [0.013–0.037]. With observed future rain (upper bound) PR-AUC rises to 0.242, which shows what a better rain forecast is worth.
+- **Next 7 day(s), monsoon, no rain forecast:** Seven Hills PR-AUC 0.337 vs climatology 0.314 (+8%; intervals overlap, so the gain is not established). Brier skill vs climatology 0.026 [0.011–0.041]. With observed future rain (upper bound) PR-AUC rises to 0.385, which shows what a better rain forecast is worth.
+- **The classic rainfall-threshold baseline is weaker than climatology** at district scale (next 3 days PR-AUC 0.136 vs 0.170): one regional rain threshold ignores where and when landslides are usually reported.
+- **As-issued GFS, 2024 monsoon, next 1 day(s)** (same rows for all three): climatology 0.120, Seven Hills without forecast 0.181, with GFS 0.201 [0.168–0.239]. One season only: indicative.
+- **As-issued GFS, 2024 monsoon, next 3 day(s)** (same rows for all three): climatology 0.273, Seven Hills without forecast 0.330, with GFS 0.356 [0.312–0.399]. One season only: indicative.
+- **Alert trade-off (next 3 days, no forecast, monsoon):** the Warning level catches 59% of landslide windows, but 82% of Warnings are not followed by a reported landslide, and 29% of monsoon district-days are at Warning. 56% of windows with deaths or missing people were under a Warning. Some false alarms are unreported landslides: BIPAD records impacts, not every slope failure.
+
+## Label dates: a one-day shift, found and corrected (14 December 2026)
+
+The 2016–2024 BIPAD CSV export used for the first version of this report is the same set of records as the public BIPAD API, but its dates were converted from Nepal local midnight (00:00 +05:45) to UTC (18:15 the previous day) and truncated, so **every incident sat one day before the day it happened**. Evidence (`outputs/validation/bipad_date_audit.json`):
+
+- All 3,820 of 3,820 CSV landslide incidents match an API record by title and district; 97.3% are exactly one day early (3,716). The other 104 matched a same-titled incident on a neighbouring day, and 104 of 104 of them also have a same-titled record exactly one day later.
+- Shifting the CSV by one day reproduces the API's district-day event flags exactly (2,822 of 2,822).
+- Example: the Jhyaple Khola landslide, Dhading (bus buried, early hours of 28 Sep 2024 local time), 35 deaths, is dated 2024-09-28 by the API and 2024-09-27 by the CSV.
+
+**Effect.** The shift put labels *earlier* than the real events. Features never saw rain after the true event, so it was not leakage, but the models were scored against the wrong day: each 'next H days' window really covered days t+1 to t+H. Labels now come from the API (local dates); every result in this report was re-run with the configuration unchanged.
+
+| Headline number | With one-day-early dates | With corrected dates |
+|---|---|---|
+| Monsoon, next 3 days: climatology PR-AUC | 0.170 | 0.170 |
+| Monsoon, next 3 days: Seven Hills, no forecast | 0.189 | 0.204 |
+| Monsoon, next 3 days: observed future rain (upper bound) | 0.239 | 0.242 |
+| 2024 monsoon, as-issued GFS, next 3 days: climatology | 0.277 | 0.273 |
+| 2024 monsoon, as-issued GFS, next 3 days: Seven Hills with GFS | 0.335 | 0.356 |
+| 2024 monsoon, GFS: Brier skill vs climatology | 0.113 | 0.126 |
+| 24–28 Sept 2024 replay: windows warned (GFS, next 3 days) | 0.669 | 0.817 |
+| 24–28 Sept 2024 replay: mean lead time of warnings (days) | 1.280 | 1.674 |
+
+## Sealed hold-out: 2025–2026, never used before
+
+Every year to 2024 was used in development. **2025 and 2026 were not used for anything** until this test, whose design was committed to git before any prediction was scored (`sevenhills/holdout.py`). The models are the frozen operational models exactly as the daily job loads them (trained on 2016–2024). Labels: BIPAD API, 2025-01-01 to 2026-11-30. Late entries in BIPAD can make the final weeks under-reported, which lowers scores.
+
+### All days, next 3 days
+
+| Model | Event windows | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology | ECE |
+|---|---|---|---|---|---|
+| Climatology | 4,199 | 0.271 [0.234–0.302] | 0.822 | 0.000 | 0.0480 |
+| Seven Hills, no rain forecast | 4,199 | 0.311 [0.274–0.346] | 0.848 | 0.089 | 0.0189 |
+
+### Monsoon windows with as-issued GFS (15 May – 15 Oct 2025 and 2026), next 3 days
+
+| Model | Event windows | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology | ECE |
+|---|---|---|---|---|---|
+| Climatology | 3,582 | 0.296 [0.265–0.336] | 0.724 | 0.000 | 0.0898 |
+| Seven Hills, no rain forecast | 3,582 | 0.339 [0.309–0.378] | 0.766 | 0.103 | 0.0322 |
+| Seven Hills, **GFS as issued** | 3,582 | 0.347 [0.319–0.380] | 0.777 | 0.114 | 0.0274 |
+| Seven Hills, observed future rain (upper bound) | 3,582 | 0.372 [0.341–0.411] | 0.784 | 0.106 | 0.0473 |
+
+Paired differences on identical rows (block bootstrap over district-months, 95% intervals):
+
+| H | Rows | Metric | Comparison | Difference [95% CI] |
+|---|---|---|---|---|
+| 1 | gfs window | PR_AUC | gfs - climatology | +0.0517 [+0.0361 to +0.0668] |
+| 1 | gfs window | PR_AUC | gfs - none | +0.0043 [-0.0034 to +0.0131] |
+| 1 | gfs window | PR_AUC | perfect - gfs | +0.0079 [-0.0025 to +0.0183] |
+| 1 | all | PR_AUC | none - climatology | +0.0433 [+0.0292 to +0.0563] |
+| 1 | all | Brier | none + season cal - none | -0.0000 [-0.0000 to +0.0000] |
+| 3 | gfs window | PR_AUC | gfs - climatology | +0.0507 [+0.0249 to +0.0711] |
+| 3 | gfs window | PR_AUC | gfs - none | +0.0076 [-0.0073 to +0.0220] |
+| 3 | gfs window | PR_AUC | perfect - gfs | +0.0254 [+0.0099 to +0.0425] |
+| 3 | all | PR_AUC | none - climatology | +0.0406 [+0.0248 to +0.0536] |
+| 3 | all | Brier | none + season cal - none | -0.0000 [-0.0001 to +0.0000] |
+| 7 | gfs window | PR_AUC | gfs - climatology | +0.0370 [+0.0102 to +0.0586] |
+| 7 | gfs window | PR_AUC | gfs - none | +0.0126 [-0.0050 to +0.0307] |
+| 7 | gfs window | PR_AUC | perfect - gfs | +0.0231 [+0.0055 to +0.0398] |
+| 7 | all | PR_AUC | none - climatology | +0.0251 [+0.0094 to +0.0400] |
+| 7 | all | Brier | none + season cal - none | +0.0001 [-0.0002 to +0.0004] |
+
+### Alerts at the frozen thresholds, next 3 days
+
+| Rows | Rain input | Year | Event windows | Warned (≥ Warning) | False-alarm ratio | Windows with deaths or missing | Of those warned |
+|---|---|---|---|---|---|---|---|
+| all | no rain forecast | 2025 | 1,297 | 51% | 80% | 91 | 47% |
+| all | no rain forecast | 2026 | 2,902 | 48% | 54% | 122 | 52% |
+| gfs window | GFS as issued | 2025 | 1,093 | 65% | 79% | 73 | 68% |
+| gfs window | GFS as issued | 2026 | 2,489 | 58% | 53% | 98 | 69% |
+| gfs window | no rain forecast | 2025 | 1,093 | 60% | 80% | 73 | 59% |
+| gfs window | no rain forecast | 2026 | 2,489 | 56% | 54% | 98 | 64% |
+| gfs window | observed future rain (upper bound) | 2025 | 1,093 | 51% | 77% | 73 | 62% |
+| gfs window | observed future rain (upper bound) | 2026 | 2,489 | 45% | 47% | 98 | 60% |
+
+### Calibration by season, next 3 days, no rain forecast
+
+| Calibration | Season | Observed rate | Mean probability | Ratio | ECE | Brier |
+|---|---|---|---|---|---|---|
+| global (current) | dry | 2.60% | 1.62% | 0.62 | 0.0098 | 0.02468 |
+| global (current) | monsoon | 17.53% | 13.95% | 0.80 | 0.0358 | 0.13018 |
+| season-aware (pre-specified fix) | dry | 2.60% | 1.49% | 0.57 | 0.0111 | 0.02472 |
+| season-aware (pre-specified fix) | monsoon | 17.53% | 14.15% | 0.81 | 0.0338 | 0.13004 |
+
+Brier difference, season-aware minus global: -0.000020 [-0.000057 to +0.000009]. **Not adopted:** the pre-registered rule (Brier improvement with a 95% interval below zero) did not pass, so the daily job keeps the global calibration.
 
 ## Skill: Monsoon months (June–September)
 
@@ -28,43 +113,43 @@
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.107 [0.093–0.131] | 0.694 | -0.003 [-0.011–0.008] | 0.0316 |
-| Logistic | GFS as issued | 0.147 [0.126–0.169] | 0.767 | 0.009 [-0.007–0.024] | 0.0285 |
-| **Seven Hills** | GFS as issued | 0.161 [0.135–0.186] | 0.792 | 0.050 [0.029–0.068] | 0.0118 |
-| Climatology | no rain forecast | 0.069 [0.062–0.077] | 0.706 | 0.000 [0.000–0.000] | 0.0123 |
-| Rain threshold | no rain forecast | 0.056 [0.050–0.062] | 0.625 | -0.011 [-0.015–-0.007] | 0.0134 |
-| **Seven Hills** | no rain forecast | 0.083 [0.073–0.094] | 0.748 | 0.008 [0.002–0.015] | 0.0087 |
-| Rain threshold | observed future rain (upper bound) | 0.067 [0.060–0.076] | 0.653 | -0.006 [-0.010–-0.001] | 0.0130 |
-| Logistic | observed future rain (upper bound) | 0.105 [0.093–0.118] | 0.759 | 0.015 [0.008–0.020] | 0.0117 |
-| **Seven Hills** | observed future rain (upper bound) | 0.106 [0.094–0.121] | 0.769 | 0.022 [0.013–0.031] | 0.0074 |
+| Rain threshold | GFS as issued | 0.141 [0.118–0.175] | 0.720 | 0.010 [0.001–0.023] | 0.0302 |
+| Logistic | GFS as issued | 0.193 [0.165–0.227] | 0.795 | 0.041 [0.023–0.060] | 0.0263 |
+| **Seven Hills** | GFS as issued | 0.206 [0.170–0.237] | 0.812 | 0.075 [0.044–0.099] | 0.0102 |
+| Climatology | no rain forecast | 0.069 [0.063–0.078] | 0.706 | 0.000 [0.000–0.000] | 0.0122 |
+| Rain threshold | no rain forecast | 0.069 [0.061–0.078] | 0.654 | -0.006 [-0.010–-0.001] | 0.0129 |
+| **Seven Hills** | no rain forecast | 0.103 [0.092–0.117] | 0.768 | 0.020 [0.013–0.029] | 0.0068 |
+| Rain threshold | observed future rain (upper bound) | 0.083 [0.073–0.095] | 0.671 | -0.000 [-0.005–0.004] | 0.0125 |
+| Logistic | observed future rain (upper bound) | 0.123 [0.108–0.139] | 0.770 | 0.025 [0.017–0.032] | 0.0111 |
+| **Seven Hills** | observed future rain (upper bound) | 0.126 [0.111–0.143] | 0.777 | 0.029 [0.018–0.041] | 0.0070 |
 
 ### Next 3 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.239 [0.215–0.274] | 0.683 | -0.006 [-0.026–0.016] | 0.0641 |
-| Logistic | GFS as issued | 0.337 [0.301–0.376] | 0.774 | 0.062 [0.039–0.086] | 0.0563 |
-| **Seven Hills** | GFS as issued | 0.344 [0.300–0.386] | 0.796 | 0.118 [0.083–0.147] | 0.0149 |
-| Climatology | no rain forecast | 0.170 [0.153–0.187] | 0.714 | 0.000 [0.000–0.000] | 0.0280 |
-| Rain threshold | no rain forecast | 0.124 [0.111–0.136] | 0.596 | -0.039 [-0.050–-0.030] | 0.0323 |
-| **Seven Hills** | no rain forecast | 0.189 [0.169–0.209] | 0.743 | 0.013 [0.002–0.025] | 0.0196 |
-| Rain threshold | observed future rain (upper bound) | 0.165 [0.151–0.182] | 0.654 | -0.017 [-0.027–-0.007] | 0.0297 |
-| Logistic | observed future rain (upper bound) | 0.240 [0.220–0.261] | 0.763 | 0.034 [0.023–0.045] | 0.0256 |
-| **Seven Hills** | observed future rain (upper bound) | 0.239 [0.222–0.263] | 0.774 | 0.048 [0.035–0.063] | 0.0131 |
+| Rain threshold | GFS as issued | 0.258 [0.228–0.297] | 0.700 | 0.003 [-0.017–0.027] | 0.0621 |
+| Logistic | GFS as issued | 0.352 [0.316–0.395] | 0.786 | 0.073 [0.048–0.097] | 0.0544 |
+| **Seven Hills** | GFS as issued | 0.366 [0.320–0.411] | 0.807 | 0.131 [0.096–0.166] | 0.0150 |
+| Climatology | no rain forecast | 0.170 [0.153–0.187] | 0.714 | 0.000 [0.000–0.000] | 0.0278 |
+| Rain threshold | no rain forecast | 0.136 [0.123–0.150] | 0.622 | -0.031 [-0.041–-0.022] | 0.0314 |
+| **Seven Hills** | no rain forecast | 0.204 [0.184–0.224] | 0.757 | 0.025 [0.013–0.037] | 0.0152 |
+| Rain threshold | observed future rain (upper bound) | 0.172 [0.156–0.189] | 0.663 | -0.013 [-0.023–-0.003] | 0.0289 |
+| Logistic | observed future rain (upper bound) | 0.240 [0.220–0.262] | 0.765 | 0.035 [0.024–0.045] | 0.0250 |
+| **Seven Hills** | observed future rain (upper bound) | 0.242 [0.222–0.265] | 0.776 | 0.047 [0.034–0.062] | 0.0138 |
 
 ### Next 7 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.386 [0.345–0.430] | 0.669 | -0.050 [-0.085–-0.017] | 0.1228 |
-| Logistic | GFS as issued | 0.520 [0.478–0.568] | 0.780 | 0.047 [0.020–0.076] | 0.1241 |
-| **Seven Hills** | GFS as issued | 0.536 [0.488–0.597] | 0.798 | 0.169 [0.142–0.201] | 0.0512 |
-| Climatology | no rain forecast | 0.315 [0.288–0.341] | 0.723 | 0.000 [0.000–0.000] | 0.0485 |
-| Rain threshold | no rain forecast | 0.212 [0.195–0.229] | 0.565 | -0.094 [-0.114–-0.075] | 0.0602 |
-| **Seven Hills** | no rain forecast | 0.328 [0.303–0.357] | 0.740 | 0.018 [0.003–0.034] | 0.0339 |
-| Rain threshold | observed future rain (upper bound) | 0.279 [0.257–0.302] | 0.643 | -0.048 [-0.068–-0.029] | 0.0513 |
-| Logistic | observed future rain (upper bound) | 0.376 [0.346–0.399] | 0.763 | 0.037 [0.018–0.051] | 0.0450 |
-| **Seven Hills** | observed future rain (upper bound) | 0.386 [0.361–0.415] | 0.776 | 0.068 [0.052–0.086] | 0.0223 |
+| Rain threshold | GFS as issued | 0.401 [0.359–0.446] | 0.683 | -0.041 [-0.076–-0.008] | 0.1225 |
+| Logistic | GFS as issued | 0.531 [0.485–0.582] | 0.787 | 0.059 [0.030–0.091] | 0.1203 |
+| **Seven Hills** | GFS as issued | 0.545 [0.495–0.603] | 0.807 | 0.181 [0.151–0.213] | 0.0477 |
+| Climatology | no rain forecast | 0.314 [0.287–0.340] | 0.724 | 0.000 [0.000–0.000] | 0.0481 |
+| Rain threshold | no rain forecast | 0.223 [0.206–0.242] | 0.581 | -0.087 [-0.107–-0.068] | 0.0588 |
+| **Seven Hills** | no rain forecast | 0.337 [0.311–0.367] | 0.748 | 0.026 [0.011–0.041] | 0.0318 |
+| Rain threshold | observed future rain (upper bound) | 0.281 [0.259–0.304] | 0.645 | -0.046 [-0.067–-0.028] | 0.0503 |
+| Logistic | observed future rain (upper bound) | 0.375 [0.345–0.398] | 0.763 | 0.036 [0.018–0.051] | 0.0437 |
+| **Seven Hills** | observed future rain (upper bound) | 0.385 [0.361–0.415] | 0.776 | 0.066 [0.050–0.083] | 0.0228 |
 
 ## Skill: All months
 
@@ -72,43 +157,43 @@
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.105 [0.087–0.127] | 0.732 | -0.002 [-0.011–0.008] | 0.0257 |
-| Logistic | GFS as issued | 0.143 [0.120–0.166] | 0.794 | 0.009 [-0.005–0.024] | 0.0233 |
-| **Seven Hills** | GFS as issued | 0.157 [0.128–0.185] | 0.815 | 0.048 [0.027–0.069] | 0.0095 |
-| Climatology | no rain forecast | 0.063 [0.056–0.069] | 0.845 | 0.000 [0.000–0.000] | 0.0047 |
-| Rain threshold | no rain forecast | 0.051 [0.046–0.057] | 0.824 | -0.009 [-0.012–-0.006] | 0.0038 |
-| **Seven Hills** | no rain forecast | 0.076 [0.068–0.085] | 0.873 | 0.007 [0.001–0.012] | 0.0016 |
-| Rain threshold | observed future rain (upper bound) | 0.060 [0.054–0.068] | 0.837 | -0.004 [-0.007–-0.000] | 0.0037 |
-| Logistic | observed future rain (upper bound) | 0.094 [0.084–0.106] | 0.880 | 0.004 [-0.002–0.011] | 0.0042 |
-| **Seven Hills** | observed future rain (upper bound) | 0.098 [0.088–0.110] | 0.885 | 0.021 [0.013–0.029] | 0.0013 |
+| Rain threshold | GFS as issued | 0.137 [0.110–0.168] | 0.754 | 0.011 [0.001–0.023] | 0.0248 |
+| Logistic | GFS as issued | 0.188 [0.159–0.223] | 0.816 | 0.040 [0.020–0.057] | 0.0218 |
+| **Seven Hills** | GFS as issued | 0.201 [0.168–0.239] | 0.832 | 0.073 [0.045–0.097] | 0.0079 |
+| Climatology | no rain forecast | 0.063 [0.057–0.071] | 0.846 | 0.000 [0.000–0.000] | 0.0047 |
+| Rain threshold | no rain forecast | 0.063 [0.055–0.071] | 0.839 | -0.003 [-0.007–0.001] | 0.0036 |
+| **Seven Hills** | no rain forecast | 0.096 [0.086–0.106] | 0.887 | 0.020 [0.013–0.027] | 0.0013 |
+| Rain threshold | observed future rain (upper bound) | 0.074 [0.065–0.085] | 0.847 | 0.002 [-0.002–0.007] | 0.0036 |
+| Logistic | observed future rain (upper bound) | 0.107 [0.097–0.121] | 0.886 | 0.012 [0.004–0.020] | 0.0038 |
+| **Seven Hills** | observed future rain (upper bound) | 0.118 [0.106–0.133] | 0.891 | 0.029 [0.019–0.039] | 0.0015 |
 
 ### Next 3 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.234 [0.205–0.269] | 0.725 | -0.004 [-0.021–0.016] | 0.0532 |
-| Logistic | GFS as issued | 0.329 [0.290–0.366] | 0.797 | 0.060 [0.039–0.083] | 0.0474 |
-| **Seven Hills** | GFS as issued | 0.335 [0.292–0.379] | 0.816 | 0.113 [0.082–0.140] | 0.0121 |
-| Climatology | no rain forecast | 0.154 [0.142–0.168] | 0.848 | 0.000 [0.000–0.000] | 0.0108 |
-| Rain threshold | no rain forecast | 0.109 [0.101–0.120] | 0.809 | -0.034 [-0.042–-0.027] | 0.0088 |
-| **Seven Hills** | no rain forecast | 0.173 [0.158–0.189] | 0.868 | 0.011 [0.002–0.021] | 0.0039 |
-| Rain threshold | observed future rain (upper bound) | 0.145 [0.132–0.159] | 0.838 | -0.013 [-0.020–-0.004] | 0.0083 |
-| Logistic | observed future rain (upper bound) | 0.213 [0.194–0.232] | 0.880 | 0.028 [0.018–0.039] | 0.0093 |
-| **Seven Hills** | observed future rain (upper bound) | 0.221 [0.203–0.243] | 0.886 | 0.045 [0.032–0.057] | 0.0031 |
+| Rain threshold | GFS as issued | 0.252 [0.223–0.289] | 0.738 | 0.005 [-0.013–0.027] | 0.0521 |
+| Logistic | GFS as issued | 0.343 [0.299–0.384] | 0.806 | 0.070 [0.047–0.094] | 0.0465 |
+| **Seven Hills** | GFS as issued | 0.356 [0.312–0.399] | 0.824 | 0.126 [0.092–0.154] | 0.0121 |
+| Climatology | no rain forecast | 0.155 [0.142–0.169] | 0.849 | 0.000 [0.000–0.000] | 0.0108 |
+| Rain threshold | no rain forecast | 0.122 [0.112–0.134] | 0.822 | -0.026 [-0.034–-0.018] | 0.0086 |
+| **Seven Hills** | no rain forecast | 0.186 [0.171–0.204] | 0.876 | 0.023 [0.012–0.033] | 0.0034 |
+| Rain threshold | observed future rain (upper bound) | 0.153 [0.140–0.168] | 0.842 | -0.008 [-0.016–0.001] | 0.0082 |
+| Logistic | observed future rain (upper bound) | 0.211 [0.194–0.230] | 0.881 | 0.026 [0.016–0.039] | 0.0091 |
+| **Seven Hills** | observed future rain (upper bound) | 0.224 [0.205–0.244] | 0.888 | 0.045 [0.032–0.059] | 0.0032 |
 
 ### Next 7 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.378 [0.341–0.423] | 0.709 | -0.045 [-0.072–-0.011] | 0.1045 |
-| Logistic | GFS as issued | 0.507 [0.464–0.548] | 0.798 | 0.046 [0.018–0.071] | 0.1064 |
-| **Seven Hills** | GFS as issued | 0.523 [0.474–0.568] | 0.815 | 0.159 [0.129–0.185] | 0.0458 |
-| Climatology | no rain forecast | 0.284 [0.263–0.303] | 0.852 | 0.000 [0.000–0.000] | 0.0190 |
-| Rain threshold | no rain forecast | 0.185 [0.170–0.200] | 0.795 | -0.082 [-0.094–-0.068] | 0.0149 |
-| **Seven Hills** | no rain forecast | 0.297 [0.276–0.321] | 0.863 | 0.012 [-0.001–0.024] | 0.0076 |
-| Rain threshold | observed future rain (upper bound) | 0.249 [0.230–0.271] | 0.836 | -0.036 [-0.049–-0.021] | 0.0143 |
-| Logistic | observed future rain (upper bound) | 0.335 [0.311–0.359] | 0.877 | 0.030 [0.016–0.046] | 0.0157 |
-| **Seven Hills** | observed future rain (upper bound) | 0.353 [0.328–0.379] | 0.885 | 0.061 [0.046–0.077] | 0.0051 |
+| Rain threshold | GFS as issued | 0.393 [0.355–0.442] | 0.721 | -0.035 [-0.064–-0.000] | 0.1037 |
+| Logistic | GFS as issued | 0.517 [0.473–0.558] | 0.804 | 0.058 [0.029–0.085] | 0.1041 |
+| **Seven Hills** | GFS as issued | 0.532 [0.482–0.576] | 0.821 | 0.171 [0.138–0.200] | 0.0429 |
+| Climatology | no rain forecast | 0.283 [0.263–0.303] | 0.852 | 0.000 [0.000–0.000] | 0.0190 |
+| Rain threshold | no rain forecast | 0.196 [0.182–0.212] | 0.803 | -0.074 [-0.086–-0.060] | 0.0148 |
+| **Seven Hills** | no rain forecast | 0.305 [0.283–0.330] | 0.866 | 0.020 [0.007–0.033] | 0.0069 |
+| Rain threshold | observed future rain (upper bound) | 0.253 [0.235–0.275] | 0.838 | -0.034 [-0.047–-0.018] | 0.0142 |
+| Logistic | observed future rain (upper bound) | 0.332 [0.307–0.356] | 0.877 | 0.028 [0.015–0.045] | 0.0158 |
+| **Seven Hills** | observed future rain (upper bound) | 0.352 [0.327–0.378] | 0.885 | 0.060 [0.045–0.075] | 0.0051 |
 
 ## As-issued GFS forecasts (2024 monsoon subset, like-for-like rows)
 
@@ -116,75 +201,75 @@
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.105 [0.087–0.127] | 0.732 | -0.002 [-0.011–0.008] | 0.0257 |
-| Logistic | GFS as issued | 0.143 [0.120–0.166] | 0.794 | 0.009 [-0.005–0.024] | 0.0233 |
-| **Seven Hills** | GFS as issued | 0.157 [0.128–0.185] | 0.815 | 0.048 [0.027–0.069] | 0.0095 |
-| Climatology | no rain forecast | 0.119 [0.095–0.145] | 0.741 | 0.000 [0.000–0.000] | 0.0284 |
-| Rain threshold | no rain forecast | 0.098 [0.081–0.119] | 0.714 | -0.009 [-0.018–0.001] | 0.0276 |
-| **Seven Hills** | no rain forecast | 0.143 [0.116–0.172] | 0.800 | 0.040 [0.027–0.050] | 0.0131 |
-| Rain threshold | observed future rain (upper bound) | 0.118 [0.096–0.147] | 0.733 | -0.001 [-0.009–0.011] | 0.0271 |
-| Logistic | observed future rain (upper bound) | 0.174 [0.142–0.211] | 0.804 | 0.028 [0.010–0.045] | 0.0239 |
-| **Seven Hills** | observed future rain (upper bound) | 0.185 [0.152–0.221] | 0.822 | 0.068 [0.046–0.089] | 0.0085 |
+| Rain threshold | GFS as issued | 0.137 [0.110–0.168] | 0.754 | 0.011 [0.001–0.023] | 0.0248 |
+| Logistic | GFS as issued | 0.188 [0.159–0.223] | 0.816 | 0.040 [0.020–0.057] | 0.0218 |
+| **Seven Hills** | GFS as issued | 0.201 [0.168–0.239] | 0.832 | 0.073 [0.045–0.097] | 0.0079 |
+| Climatology | no rain forecast | 0.120 [0.096–0.143] | 0.740 | 0.000 [0.000–0.000] | 0.0283 |
+| Rain threshold | no rain forecast | 0.123 [0.103–0.149] | 0.734 | 0.001 [-0.007–0.012] | 0.0269 |
+| **Seven Hills** | no rain forecast | 0.181 [0.150–0.211] | 0.824 | 0.065 [0.047–0.081] | 0.0099 |
+| Rain threshold | observed future rain (upper bound) | 0.149 [0.120–0.186] | 0.745 | 0.010 [0.001–0.022] | 0.0263 |
+| Logistic | observed future rain (upper bound) | 0.194 [0.158–0.234] | 0.812 | 0.044 [0.023–0.065] | 0.0219 |
+| **Seven Hills** | observed future rain (upper bound) | 0.211 [0.178–0.249] | 0.829 | 0.078 [0.048–0.107] | 0.0115 |
 
 ### Next 3 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.234 [0.205–0.269] | 0.725 | -0.004 [-0.021–0.016] | 0.0532 |
-| Logistic | GFS as issued | 0.329 [0.290–0.366] | 0.797 | 0.060 [0.039–0.083] | 0.0474 |
-| **Seven Hills** | GFS as issued | 0.335 [0.292–0.379] | 0.816 | 0.113 [0.082–0.140] | 0.0121 |
-| Climatology | no rain forecast | 0.277 [0.230–0.319] | 0.751 | 0.000 [0.000–0.000] | 0.0655 |
-| Rain threshold | no rain forecast | 0.208 [0.179–0.241] | 0.688 | -0.038 [-0.056–-0.020] | 0.0655 |
-| **Seven Hills** | no rain forecast | 0.309 [0.267–0.360] | 0.795 | 0.078 [0.061–0.096] | 0.0335 |
-| Rain threshold | observed future rain (upper bound) | 0.273 [0.237–0.316] | 0.732 | -0.005 [-0.024–0.018] | 0.0621 |
-| Logistic | observed future rain (upper bound) | 0.370 [0.320–0.413] | 0.808 | 0.064 [0.032–0.095] | 0.0545 |
-| **Seven Hills** | observed future rain (upper bound) | 0.366 [0.319–0.416] | 0.827 | 0.130 [0.092–0.162] | 0.0207 |
+| Rain threshold | GFS as issued | 0.252 [0.223–0.289] | 0.738 | 0.005 [-0.013–0.027] | 0.0521 |
+| Logistic | GFS as issued | 0.343 [0.299–0.384] | 0.806 | 0.070 [0.047–0.094] | 0.0465 |
+| **Seven Hills** | GFS as issued | 0.356 [0.312–0.399] | 0.824 | 0.126 [0.092–0.154] | 0.0121 |
+| Climatology | no rain forecast | 0.273 [0.226–0.315] | 0.750 | 0.000 [0.000–0.000] | 0.0654 |
+| Rain threshold | no rain forecast | 0.226 [0.196–0.258] | 0.711 | -0.027 [-0.044–-0.007] | 0.0643 |
+| **Seven Hills** | no rain forecast | 0.330 [0.288–0.374] | 0.813 | 0.099 [0.078–0.116] | 0.0308 |
+| Rain threshold | observed future rain (upper bound) | 0.279 [0.243–0.320] | 0.735 | -0.000 [-0.018–0.024] | 0.0611 |
+| Logistic | observed future rain (upper bound) | 0.359 [0.311–0.402] | 0.806 | 0.059 [0.028–0.089] | 0.0526 |
+| **Seven Hills** | observed future rain (upper bound) | 0.363 [0.316–0.411] | 0.826 | 0.124 [0.086–0.158] | 0.0223 |
 
 ### Next 7 days
 
 | Model | Rain input | PR-AUC [95% CI] | ROC-AUC | Brier skill vs climatology [95% CI] | ECE |
 |---|---|---|---|---|---|
-| Rain threshold | GFS as issued | 0.378 [0.341–0.423] | 0.709 | -0.045 [-0.072–-0.011] | 0.1045 |
-| Logistic | GFS as issued | 0.507 [0.464–0.548] | 0.798 | 0.046 [0.018–0.071] | 0.1064 |
-| **Seven Hills** | GFS as issued | 0.523 [0.474–0.568] | 0.815 | 0.159 [0.129–0.185] | 0.0458 |
-| Climatology | no rain forecast | 0.458 [0.402–0.513] | 0.758 | 0.000 [0.000–0.000] | 0.1128 |
-| Rain threshold | no rain forecast | 0.337 [0.298–0.383] | 0.650 | -0.097 [-0.124–-0.066] | 0.1174 |
-| **Seven Hills** | no rain forecast | 0.507 [0.460–0.559] | 0.789 | 0.110 [0.086–0.132] | 0.0658 |
-| Rain threshold | observed future rain (upper bound) | 0.426 [0.375–0.474] | 0.721 | -0.029 [-0.063–0.013] | 0.1067 |
-| Logistic | observed future rain (upper bound) | 0.539 [0.491–0.586] | 0.812 | 0.072 [0.028–0.112] | 0.0946 |
-| **Seven Hills** | observed future rain (upper bound) | 0.545 [0.497–0.592] | 0.828 | 0.181 [0.135–0.221] | 0.0466 |
+| Rain threshold | GFS as issued | 0.393 [0.355–0.442] | 0.721 | -0.035 [-0.064–-0.000] | 0.1037 |
+| Logistic | GFS as issued | 0.517 [0.473–0.558] | 0.804 | 0.058 [0.029–0.085] | 0.1041 |
+| **Seven Hills** | GFS as issued | 0.532 [0.482–0.576] | 0.821 | 0.171 [0.138–0.200] | 0.0429 |
+| Climatology | no rain forecast | 0.456 [0.398–0.509] | 0.759 | 0.000 [0.000–0.000] | 0.1128 |
+| Rain threshold | no rain forecast | 0.354 [0.317–0.400] | 0.667 | -0.085 [-0.112–-0.053] | 0.1161 |
+| **Seven Hills** | no rain forecast | 0.519 [0.474–0.570] | 0.801 | 0.128 [0.101–0.152] | 0.0638 |
+| Rain threshold | observed future rain (upper bound) | 0.426 [0.375–0.475] | 0.721 | -0.027 [-0.062–0.014] | 0.1060 |
+| Logistic | observed future rain (upper bound) | 0.533 [0.483–0.583] | 0.810 | 0.067 [0.026–0.110] | 0.0937 |
+| **Seven Hills** | observed future rain (upper bound) | 0.539 [0.493–0.589] | 0.826 | 0.178 [0.136–0.220] | 0.0442 |
 
 ## Alerts (Seven Hills, monsoon months, all test years)
 
 | H | Rain input | Watch POD | Warning POD | Warning FAR | Warning CSI | Share of district-days at Warning | Deadly windows warned |
 |---|---|---|---|---|---|---|---|
-| 1 | GFS as issued | 88% | 56% | 84% | 0.14 | 21% | 67% |
-| 1 | no rain forecast | 89% | 41% | 92% | 0.07 | 18% | 43% |
-| 1 | observed future rain (upper bound) | 87% | 40% | 90% | 0.09 | 13% | 42% |
-| 3 | GFS as issued | 91% | 67% | 69% | 0.27 | 31% | 74% |
-| 3 | no rain forecast | 88% | 60% | 83% | 0.15 | 31% | 61% |
-| 3 | observed future rain (upper bound) | 86% | 58% | 81% | 0.17 | 27% | 63% |
-| 7 | GFS as issued | 88% | 76% | 54% | 0.40 | 43% | 80% |
-| 7 | no rain forecast | 88% | 69% | 71% | 0.25 | 42% | 68% |
-| 7 | observed future rain (upper bound) | 87% | 73% | 69% | 0.28 | 40% | 78% |
+| 1 | GFS as issued | 89% | 52% | 82% | 0.16 | 17% | 65% |
+| 1 | no rain forecast | 87% | 38% | 90% | 0.09 | 13% | 39% |
+| 1 | observed future rain (upper bound) | 86% | 40% | 89% | 0.09 | 13% | 45% |
+| 3 | GFS as issued | 91% | 67% | 68% | 0.28 | 30% | 75% |
+| 3 | no rain forecast | 88% | 59% | 82% | 0.16 | 29% | 56% |
+| 3 | observed future rain (upper bound) | 86% | 57% | 81% | 0.17 | 26% | 60% |
+| 7 | GFS as issued | 89% | 82% | 55% | 0.41 | 48% | 85% |
+| 7 | no rain forecast | 88% | 71% | 71% | 0.26 | 42% | 72% |
+| 7 | observed future rain (upper bound) | 87% | 75% | 70% | 0.28 | 42% | 77% |
 
 ## Year by year (next 3 days, all months)
 
 | Year | Base rate | Climatology PR-AUC | Seven Hills (no forecast) PR-AUC | Seven Hills BSS vs clim | Seven Hills ECE |
 |---|---|---|---|---|---|
-| 2019 | 3% | 0.135 | 0.133 | 0.007 | 0.0055 |
-| 2020 | 4% | 0.208 | 0.222 | 0.025 | 0.0088 |
-| 2021 | 2% | 0.094 | 0.101 | -0.124 | 0.0216 |
-| 2022 | 3% | 0.086 | 0.094 | 0.017 | 0.0067 |
-| 2023 | 4% | 0.179 | 0.215 | 0.003 | 0.0137 |
-| 2024 | 5% | 0.260 | 0.294 | 0.072 | 0.0156 |
+| 2019 | 3% | 0.132 | 0.140 | 0.014 | 0.0063 |
+| 2020 | 4% | 0.207 | 0.229 | 0.034 | 0.0070 |
+| 2021 | 2% | 0.096 | 0.103 | -0.118 | 0.0200 |
+| 2022 | 3% | 0.086 | 0.109 | 0.026 | 0.0076 |
+| 2023 | 4% | 0.178 | 0.230 | 0.016 | 0.0122 |
+| 2024 | 5% | 0.256 | 0.314 | 0.091 | 0.0146 |
 
 ## Leakage demonstration (next 3 days)
 
 Both models are scored on the same 5,750 held-out 2024 rows (base rate 6%).
 
-- Leaky: trained on a random 80% of all 2016–2024 rows: PR-AUC **0.510**, ROC-AUC 0.931
-- Honest: trained only on years before 2024: PR-AUC **0.372**, ROC-AUC 0.903
+- Leaky: trained on a random 80% of all 2016–2024 rows: PR-AUC **0.502**, ROC-AUC 0.931
+- Honest: trained only on years before 2024: PR-AUC **0.386**, ROC-AUC 0.907
 
 The random split lets the model see neighbouring days of the test year, with overlapping rain and label windows. The gap between the two numbers is what a careless evaluation would overstate.
 
@@ -194,63 +279,63 @@ Trained on 2016–2022 in the other provinces, tested on 2023–2024 in the held
 
 | Province | Event windows | Seven Hills PR-AUC | Seasonal climatology PR-AUC | Seven Hills ROC-AUC | Climatology ROC-AUC |
 |---|---|---|---|---|---|
-| Bagmati | 589 | 0.249 | 0.208 | 0.844 | 0.834 |
-| Gandaki | 375 | 0.302 | 0.185 | 0.891 | 0.861 |
-| Karnali | 271 | 0.186 | 0.150 | 0.830 | 0.821 |
-| Koshi | 675 | 0.394 | 0.187 | 0.891 | 0.826 |
-| Lumbini | 320 | 0.343 | 0.140 | 0.913 | 0.828 |
-| Madhesh | 12 | 0.082 | 0.009 | 0.954 | 0.853 |
-| Sudurpashchim | 282 | 0.307 | 0.185 | 0.887 | 0.867 |
+| Bagmati | 589 | 0.259 | 0.207 | 0.842 | 0.831 |
+| Gandaki | 376 | 0.305 | 0.190 | 0.892 | 0.863 |
+| Karnali | 271 | 0.189 | 0.152 | 0.835 | 0.819 |
+| Koshi | 675 | 0.400 | 0.188 | 0.891 | 0.826 |
+| Lumbini | 320 | 0.352 | 0.144 | 0.913 | 0.830 |
+| Madhesh | 12 | 0.069 | 0.011 | 0.947 | 0.867 |
+| Sudurpashchim | 281 | 0.336 | 0.189 | 0.890 | 0.871 |
 
 ## Calibration by month (next 3 days, no rain forecast, all test years)
 
 | Month | Observed rate | Seven Hills mean probability | Climatology mean probability |
 |---|---|---|---|
-| 1 | 0.40% | 0.62% | 0.22% |
-| 2 | 0.38% | 0.68% | 0.31% |
-| 3 | 0.36% | 0.82% | 0.28% |
-| 4 | 0.50% | 1.14% | 0.51% |
-| 5 | 1.42% | 2.18% | 1.16% |
-| 6 | 7.79% | 6.65% | 4.39% |
-| 7 | 14.66% | 12.17% | 9.74% |
-| 8 | 7.83% | 7.16% | 6.06% |
-| 9 | 5.07% | 5.28% | 4.02% |
-| 10 | 1.53% | 1.32% | 0.62% |
-| 11 | 0.21% | 0.48% | 0.14% |
-| 12 | 0.29% | 0.58% | 0.17% |
+| 1 | 0.40% | 0.59% | 0.23% |
+| 2 | 0.37% | 0.65% | 0.30% |
+| 3 | 0.37% | 0.78% | 0.26% |
+| 4 | 0.48% | 1.10% | 0.51% |
+| 5 | 1.40% | 2.08% | 1.09% |
+| 6 | 7.39% | 6.50% | 4.17% |
+| 7 | 14.81% | 12.49% | 9.77% |
+| 8 | 7.85% | 7.47% | 6.07% |
+| 9 | 5.27% | 5.50% | 4.21% |
+| 10 | 1.61% | 1.30% | 0.68% |
+| 11 | 0.20% | 0.43% | 0.14% |
+| 12 | 0.28% | 0.56% | 0.16% |
 
-**Known limitation.** The Platt recalibration is one global adjustment, fitted on the last training year. Reported landslides keep rising, so it is pulled up by the monsoon. Dry-season probabilities come out roughly twice the observed rate and peak-monsoon probabilities somewhat low. Alerts are unaffected in the dry season (values sit far below Watch). Season-aware calibration is the planned fix. Every labelled year has already been used for testing, so it can only be validated honestly on 2025–2026 BIPAD data, not tuned here.
+**Known limitation.** The Platt recalibration is one global adjustment, fitted on the last training year. Reported landslides keep rising, so it is pulled up by the monsoon, and in the development years above dry-season probabilities come out above the observed rate. On the 2025–2026 hold-out the mean probability was 0.62 times the observed rate in the dry season and 0.80 times in the monsoon, so the size and direction of the bias change between years. Dry-season values sit far below Watch. A season-aware layer was tested on the sealed 2025–2026 hold-out (see above) and did not pass, so the limitation stands.
 
 ## What the model relies on (next 3 days, mean gain share across folds)
 
 | Feature | Gain share |
 |---|---|
-| `fut_rain_3` | 13.2% |
-| `doy_cos` | 9.5% |
-| `power_api` | 9.4% |
-| `doy_sin` | 7.6% |
-| `sus_p90` | 5.0% |
-| `sus_frac_vhigh` | 4.5% |
-| `slope_frac_30` | 4.0% |
-| `power_season_cum` | 3.9% |
-| `fut_rmax_3` | 3.9% |
-| `elev_p10` | 3.8% |
-| `power_r60` | 3.6% |
+| `power_api` | 13.8% |
+| `fut_rain_3` | 10.8% |
+| `doy_cos` | 7.7% |
+| `doy_sin` | 7.1% |
+| `sus_p90` | 5.2% |
+| `sus_frac_vhigh` | 4.3% |
+| `slope_frac_30` | 3.9% |
+| `power_season_cum` | 3.8% |
+| `fut_rmax_3` | 3.8% |
+| `power_r60` | 3.8% |
+| `elev_p10` | 3.7% |
 | `relief` | 3.5% |
 
 ## Case study: 24–28 September 2024 (trained on data up to December 2023)
 
 | H | Rain input | Windows with reported landslides | Warned (≥ Warning) | Watch or above | False-alarm ratio at Warning |
 |---|---|---|---|---|---|
-| 1 | GFS as issued | 56 | 64% | 91% | 64% |
-| 1 | no rain forecast | 56 | 39% | 91% | 66% |
-| 3 | GFS as issued | 118 | 67% | 91% | 50% |
-| 3 | no rain forecast | 118 | 17% | 68% | 51% |
+| 1 | GFS as issued | 46 | 93% | 96% | 63% |
+| 1 | no rain forecast | 46 | 89% | 98% | 62% |
+| 3 | GFS as issued | 109 | 82% | 95% | 41% |
+| 3 | no rain forecast | 109 | 68% | 91% | 36% |
 
 Lead time for district-days with reported landslides, 24–28 Sept 2024 (3-day forecast, ≥ Warning):
 
-- GFS as issued: 56 district-days. Warned 89%, at least 1 day ahead 73%, 2 days ahead 41%. Fatal ones: 19, warned 95%.
-- no rain forecast: 56 district-days. Warned 20%, at least 1 day ahead 14%, 2 days ahead 9%. Fatal ones: 19, warned 32%.
+- GFS as issued: 46 district-days. Warned 93%, at least 1 day ahead 87%, 2 days ahead 70%. Fatal ones: 18, warned 94%.
+- no rain forecast: 46 district-days. Warned 89%, at least 1 day ahead 76%, 2 days ahead 57%. Fatal ones: 18, warned 89%.
 
 ## Precursor track: is the failure window honest? (synthetic slopes)
 
@@ -263,7 +348,24 @@ Lead time for district-days with reported landslides, 24–28 Sept 2024 (3-day f
 | 0.9 | 100% | 64% | 86% | 12 | 14 | 2 |
 
 Early windows (half-way through acceleration) remain over-confident. Synthetic physics is cleaner than real slopes, so k must be re-fitted on real monitored failures before operational use.
+## Does ERA5 add anything beyond NASA POWER? (pre-registered, research only)
+
+ERA5 rain and soil moisture (Open-Meteo archive) added to the POWER features, forward-chaining 2019–2024, next 3 days, paired PR-AUC differences on identical rows (`sevenhills/era5_study.py`). ERA5 is published about five days late, so only the lagged variant could run in a daily job.
+
+| Rain forecast in model | Months | Variant | Event windows | PR-AUC POWER only | PR-AUC with ERA5 | Difference [95% CI] | Years better |
+|---|---|---|---|---|---|---|---|
+| no rain forecast | all | ERA5 through t−1 (not available operationally) | 5,725 | 0.186 | 0.193 | +0.0061 [+0.0024 to +0.0101] | 5 of 6 |
+| no rain forecast | all | ERA5 through t−6 (operationally available) | 5,725 | 0.186 | 0.182 | -0.0041 [-0.0068 to -0.0011] | 1 of 6 |
+| no rain forecast | monsoon | ERA5 through t−1 (not available operationally) | 5,000 | 0.204 | 0.210 | +0.0067 [+0.0022 to +0.0113] | 5 of 6 |
+| no rain forecast | monsoon | ERA5 through t−6 (operationally available) | 5,000 | 0.204 | 0.200 | -0.0040 [-0.0071 to -0.0004] | 0 of 6 |
+| observed future rain (upper bound) | all | ERA5 through t−1 (not available operationally) | 5,725 | 0.224 | 0.232 | +0.0075 [+0.0030 to +0.0121] | 5 of 6 |
+| observed future rain (upper bound) | all | ERA5 through t−6 (operationally available) | 5,725 | 0.224 | 0.220 | -0.0041 [-0.0073 to -0.0008] | 0 of 6 |
+| observed future rain (upper bound) | monsoon | ERA5 through t−1 (not available operationally) | 5,000 | 0.242 | 0.251 | +0.0087 [+0.0041 to +0.0135] | 5 of 6 |
+| observed future rain (upper bound) | monsoon | ERA5 through t−6 (operationally available) | 5,000 | 0.242 | 0.239 | -0.0031 [-0.0066 to +0.0006] | 0 of 6 |
+
+*Disclosure:* the first run of this study used the one-day-early label dates. Its primary operational comparison (no forecast, all months, ERA5 through t−6) gave -0.0035 [-0.0064 to -0.0007]; the table above is the re-run on corrected dates.
+
 
 ## Out of scope: 26 August 2026 Langtang rock-ice avalanche
 
-No rain triggered the event, so the rainfall model has no basis to forecast it, and BIPAD labels for 2026 are not available to score it. See `docs/RESEARCH.md` §2.1 and the precursor track (`sevenhills/precursor.py`).
+No rain triggered the event, so the rainfall model has no basis to forecast it. BIPAD's API lists no landslide in Rasuwa on 25–28 August 2026 (one 'High Altitude' incident on 28 August, without casualties), so the event cannot be scored with BIPAD labels either. See `docs/RESEARCH.md` §2.1 and the precursor track (`sevenhills/precursor.py`).

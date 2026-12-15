@@ -1,0 +1,14 @@
+{
+  "season_calibration": {
+    "brier_diff": -2.0444469354952144e-05,
+    "lo": -5.70819503479373e-05,
+    "hi": 8.95810040981923e-06,
+    "adopt": false
+  },
+  "labels": {
+    "source": "BIPAD API",
+    "start": "2025-01-01",
+    "end": "2026-11-30",
+    "event_windows_h3": 4199
+  }
+}
